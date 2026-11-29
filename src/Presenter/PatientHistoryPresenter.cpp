@@ -151,6 +151,7 @@ void PatientHistoryPresenter::procedureRefreshRequested(Procedure::DatabaseSourc
 								if (!procedures.has_value()) return;
 
 								patient.HISHistory = procedures;
+								his_snapshots = snapshot;
 								checkDoctorNames();
 							});
 
@@ -171,6 +172,7 @@ void PatientHistoryPresenter::procedureRefreshRequested(Procedure::DatabaseSourc
 					}
 
 					patient.HISHistory = procedures;
+					his_snapshots = snapshot;
 					HISHistory = procedures;
 					view.setProcedures(procedures.value(), source);
 					checkDoctorNames();
@@ -185,7 +187,7 @@ void PatientHistoryPresenter::procedureRefreshRequested(Procedure::DatabaseSourc
 
 void PatientHistoryPresenter::checkDoctorNames()
 {
-	if (!patient.HISHistory) return;
+	if (!patient.HISHistory || !his_snapshots) return;
 
 	if (bzs_service.awaitingReply()) {
 		doctorNamesCheckPending = true;
@@ -208,6 +210,7 @@ void PatientHistoryPresenter::checkDoctorNames()
 
 		if (patient.HISHistory) {
 			view.setProcedures(*patient.HISHistory, Procedure::HIS);
+			view.setSnapshots(*his_snapshots, Procedure::HIS);
 		}
 
 		// A newer HIS reply may have arrived while the register lookup was running.
@@ -267,7 +270,6 @@ void PatientHistoryPresenter::statusRefreshRequested()
 
 			HISHistory = procedures;
 			patient.HISHistory = procedures;
-			checkDoctorNames();
 
 			if (snapshots.empty()) {
 				ModalDialogBuilder::showMessage(
@@ -277,6 +279,8 @@ void PatientHistoryPresenter::statusRefreshRequested()
 			}
 
 			his_snapshots = snapshots;
+
+			checkDoctorNames();
 
 			view.setSnapshots(snapshots, Procedure::HIS);
 		}

@@ -1,5 +1,6 @@
 ﻿#include "HisSnapshot.h"
 #include "Model/Dental/Procedure.h"
+#include "Model/User.h"
 
 HisSnapshot::HisSnapshot(const Procedure& p, const ToothContainer& t) :
 	date(p.date),
@@ -7,7 +8,8 @@ HisSnapshot::HisSnapshot(const Procedure& p, const ToothContainer& t) :
 	procedure_diagnosis(p.diagnosis.getDiagnosisText()),
 	procedure_note(p.notes),
 	financing(p.financingSource),
-	teeth(t)
+	teeth(t),
+	performed_by(p.LPK)
 { 
 	auto teethPtr = p.applyProcedure(teeth);
 

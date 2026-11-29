@@ -1,5 +1,6 @@
 ﻿#include "SnapshotViewer.h"
 #include <QPainter>
+#include "Model/User.h"
 
 SnapshotViewer::SnapshotViewer(QWidget *parent)
 	: QWidget(parent)
@@ -120,6 +121,13 @@ void SnapshotViewer::displaySnapshotToView(const HisSnapshot& s)
     if (s.date.isDefault()) {
         ui.financingLabel->clear();
     }
+
+    if(s.performed_by.size()) {
+		ui.performedByLabel->setText(QString("<b>Извършил:</b> ") + User::getNameFromLPK(s.performed_by).c_str());
+    }
+    else {
+        ui.performedByLabel->clear();
+	}
 
     if (s.procedure_note.size()) {
         ui.notesLabel->setText(QString("<b>Бележки:</b> ") + s.procedure_note.c_str());

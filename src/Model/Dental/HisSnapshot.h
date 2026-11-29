@@ -21,5 +21,6 @@ struct HisSnapshot {
 	FinancingSource financing{ FinancingSource::None };
 	ToothContainer teeth;
 	std::vector<int> affected_teeth;
+	std::string performed_by;
 
 };

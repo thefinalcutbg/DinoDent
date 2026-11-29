@@ -621,20 +621,11 @@ void EDental::FetchStatusAndProcedures::parseReply(const std::string& reply)
 
 	for (auto& p : procedures)
 	{
-		snapshots.emplace_back();
+		auto teeth = snapshots.size() ? snapshots.back().teeth : ToothContainer();
 
-		auto& snapshot = snapshots.back();
+		snapshots.emplace_back(p, teeth);
 
-		snapshot.date = p.date;
-		snapshot.affected_teeth = p.getArrayIndexes();
-		snapshot.procedure_name = p.code.name();
-		snapshot.procedure_diagnosis = p.diagnosis.getDiagnosisText();
-		snapshot.procedure_note = p.notes;
-		snapshot.financing = p.financingSource;
-
-		if(snapshots.size() > 1) snapshot.teeth = snapshots[snapshots.size()-2].teeth;
-		
-		p.applyProcedure(snapshot.teeth);
+		p.applyProcedure(snapshots.back().teeth);
 	}
 
 	std::reverse(procedures.begin(), procedures.end());

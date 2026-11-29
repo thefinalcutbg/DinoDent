@@ -202,6 +202,13 @@
          </widget>
         </item>
         <item>
+         <widget class="QLabel" name="performedByLabel">
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QLabel" name="notesLabel">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">

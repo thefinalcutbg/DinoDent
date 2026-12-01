@@ -337,20 +337,22 @@ void ReportPresenter::finish()
 		m_hasErrors = true;
 	}
 
+	if (m_hasErrors) {
+		view->appendText("");
+	}
 
 	auto priceSuffix = year >= 2026 || (year == 2025 && month == 12) ? " €" : " лв.";
-	
+
 	view->appendText(
-		"\n"
 		"Минути дейност: " + std::to_string(sumMinutes) + " мин.\n"
 		"Максимално позволени: " + std::to_string(maxMinutesAllowed) + " мин.\n"
 		"Очаквана сума : " + FreeFn::formatDouble(sumPrice) + priceSuffix
 	);
 
 	m_hasErrors ?
-		view->appendText("Отчетът е генериран с грешки!")
+		view->appendText("\nОтчетът е генериран с грешки!")
 		:
-		view->appendText("Отчетът е генериран успешно!");
+		view->appendText("\nОтчетът е генериран успешно!");
 
 	m_currentIndex = -1;
 

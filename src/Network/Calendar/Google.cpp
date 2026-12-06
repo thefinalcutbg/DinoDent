@@ -4,13 +4,23 @@
 #include <QOAuthHttpServerReplyHandler>
 #include <QDesktopServices>
 #include <QUrlQuery>
+#include <QTimer>
 #include <QNetworkRequest>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+
 #include "Network/NetworkManager.h"
 #include "Presenter/CalendarPresenter.h"
-#include "Credentials.h" //comment this out
-#include <QTimer>
+
+#if __has_include("Credentials.h")
+#include "Credentials.h"
+#else
+    namespace Credentials {
+        const char* ClientIdentifier = "";
+        const char* ClientIdentifierSharedKey = "";
+};
+#endif
+
 
 QString timeZoneOffset;
 CalendarPresenter* s_reciever;

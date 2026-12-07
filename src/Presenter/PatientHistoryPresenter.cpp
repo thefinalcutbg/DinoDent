@@ -145,9 +145,12 @@ void PatientHistoryPresenter::procedureRefreshRequested(Procedure::DatabaseSourc
 
 					if (!HISHistory) {
 						
+						his_service.show_dialogs = false;
+
 						his_service.sendRequest(patient, true,
 							[=](const std::optional<std::vector<Procedure>>& procedures, const std::vector<HisSnapshot>& snapshot)
 							{
+								his_service.show_dialogs = true;	
 								if (!procedures.has_value()) return;
 
 								patient.HISHistory = procedures;

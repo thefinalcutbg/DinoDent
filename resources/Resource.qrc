@@ -65,6 +65,7 @@
         <file>icon_sms.png</file>
         <file>icon_search.png</file>
         <file>icon_pepsi.png</file>
+        <file>icon_dino.png</file>
     </qresource>
     <qresource prefix="/tooth">
         <file>tooth_approximal.png</file>
@@ -185,5 +186,54 @@
     <qresource prefix="/other">
         <file>splash.png</file>
         <file>tips.txt</file>
+    </qresource>
+    <qresource prefix="/assets">
+        <file>chunks/chunk_0.txt</file>
+        <file>chunks/chunk_1.txt</file>
+        <file>chunks/chunk_2.txt</file>
+        <file>chunks/chunk_3.txt</file>
+        <file>chunks/chunk_4.txt</file>
+        <file>chunks/chunk_5.txt</file>
+        <file>chunks/chunk_6.txt</file>
+        <file>chunks/chunk_7.txt</file>
+        <file>chunks/chunk_8.txt</file>
+        <file>chunks/chunk_9.txt</file>
+        <file>chunks/chunk_10.txt</file>
+        <file>chunks/chunk_11.txt</file>
+        <file>textures/background.png</file>
+        <file>textures/dinosaur.png</file>
+        <file>textures/double-jump.png</file>
+        <file>textures/fossil_0.png</file>
+        <file>textures/fossil_1.png</file>
+        <file>textures/fossil_2.png</file>
+        <file>textures/fossil_3.png</file>
+        <file>textures/fossil_4.png</file>
+        <file>textures/fossil_5.png</file>
+        <file>textures/fossil_6.png</file>
+        <file>textures/fossil_7.png</file>
+        <file>textures/fossil_8.png</file>
+        <file>textures/fossil_9.png</file>
+        <file>textures/fossil_10.png</file>
+        <file>textures/fossil_11.png</file>
+        <file>textures/fossil_12.png</file>
+        <file>textures/fossil_13.png</file>
+        <file>textures/fossil_14.png</file>
+        <file>textures/fossil_15.png</file>
+        <file>textures/fossil_16.png</file>
+        <file>textures/fossil_17.png</file>
+        <file>textures/grass-left.png</file>
+        <file>textures/grass-middle.png</file>
+        <file>textures/grass-right.png</file>
+        <file>textures/reverse.png</file>
+        <file>textures/soil.png</file>
+        <file>textures/tooth.png</file>
+        <file>chunks/chunk_12.txt</file>
+        <file>chunks/chunk_13.txt</file>
+        <file>chunks/chunk_14.txt</file>
+        <file>chunks/chunk_15.txt</file>
+        <file>chunks/chunk_16.txt</file>
+        <file>chunks/chunk_17.txt</file>
+        <file>textures/intro-keyboard.png</file>
+        <file>textures/collected-teeth.png</file>
     </qresource>
 </RCC>

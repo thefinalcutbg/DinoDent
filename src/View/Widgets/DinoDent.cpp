@@ -19,6 +19,8 @@
 #include "View/Widgets/SplashScreen.h"
 #include "View/Widgets/notificationlistdialog.h"
 
+#include "Game/GameWidget.h"
+
 #include "Model/User.h"
 #include "Model/User.h"
 
@@ -41,26 +43,9 @@ DinoDent::DinoDent(QWidget* parent)
 
     ui.statusBar->hide();
 
+	ui.stackedWidget->widget(0)->setAttribute(Qt::WA_NativeWindow); //prevents sfml glitching cursor on windows
+    
     setWindowState(Qt::WindowMaximized);
-
-#ifdef Q_OS_WIN
-/*
-    auto& tbClr = Theme::mainBackgroundColor;
-    auto tbTxt = QColor(Qt::black);
-
-    const COLORREF rgb = RGB(tbClr.red(), tbClr.green(), tbClr.blue());
-
-    const DWORD dwmCaptionAttr = 35;
-    const DWORD dwmTextAttr = 36;
-
-	auto hwnd = reinterpret_cast<HWND>(windowHandle()->winId());
-
-    DwmSetWindowAttribute(hwnd, dwmCaptionAttr, &rgb, sizeof(rgb));
-
-    const COLORREF white = RGB(tbTxt.red(), tbTxt.green(), tbTxt.blue());
-    DwmSetWindowAttribute(hwnd, dwmTextAttr, &white, sizeof(white));
- */
-#endif
 
     m_chatDialog = new ChatDialog(this);
 
@@ -133,6 +118,8 @@ DinoDent::DinoDent(QWidget* parent)
     ui.notifButton->setIcon(QIcon(":/icons/icon_bell.png"));
     ui.pdfButton->setIcon(QIcon(":/icons/icon_pdf.png"));
     ui.donateButton->setIcon(QIcon(":/icons/icon_donate.png"));
+	ui.gameButton->setIcon(QIcon(":/icons/icon_dino.png"));
+	ui.gameButton->fillWholeButton = true;
 	ui.notifButton->setIconMode(IconButton::MONOCHROME);
 	ui.mircButton->setIconMode(IconButton::MONOCHROME);
 
@@ -154,8 +141,9 @@ DinoDent::DinoDent(QWidget* parent)
     connect(ui.invoiceButton, &QPushButton::clicked, [&] { MainPresenter::get().newInvoicePressed(); });
     connect(ui.pdfButton, &QPushButton::clicked, [&] { MainPresenter::get().pdfPressed(); });
     connect(ui.aboutButton, &QPushButton::clicked, this, [&] { AboutDialog d; d.exec(); });
-    connect(ui.mircButton, &QPushButton::clicked, this, [&] { 
+	connect(ui.gameButton, &QPushButton::clicked, this, [&] { openGame(); });
     connect(ui.userButton, &QPushButton::clicked, this, [&] { ui.userButton->showMenu(); });
+    connect(ui.mircButton, &QPushButton::clicked, this, [&] { 
 
         if (!m_chatDialog) return;
 
@@ -270,6 +258,22 @@ void DinoDent::setNotificationIcon(int activeNotifCount)
 void DinoDent::openIrc()
 {
     ui.mircButton->click();
+}
+
+void DinoDent::openGame()
+{
+    if (!m_gameWidget) {
+
+        m_gameWidget = new GameWidget(ui.stackedWidget);
+        ui.stackedWidget->addWidget(m_gameWidget);
+
+        connect(m_gameWidget, &GameWidget::exitRequested,
+                this, [this] {
+            ui.stackedWidget->setCurrentIndex(0);
+        });
+    }
+
+    ui.stackedWidget->setCurrentWidget(m_gameWidget);
 }
 
 DinoDent::~DinoDent()

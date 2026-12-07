@@ -7,12 +7,14 @@
 
 class ChatDialog;
 class TabView;
+class GameWidget;
 
 class DinoDent : public QMainWindow
 {
     Q_OBJECT
 
     ChatDialog* m_chatDialog = nullptr;
+	GameWidget* m_gameWidget = nullptr;
 
     void paintEvent(QPaintEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
@@ -29,6 +31,7 @@ public:
     void setIrcIconAlert(bool glow);
     void setNotificationIcon(int activeNotifCount);
     void openIrc();
+    void openGame();
 
     bool m_loggedIn = false; //very cool public member varaible
 

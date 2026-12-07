@@ -1,0 +1,187 @@
+#include "Level.h"
+#include "AssetLoader.h"
+#include "GameArt.h"
+
+#include <algorithm>
+
+namespace
+{
+	constexpr char startingChunk[] = "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "................................................\n"
+	                                 "################################################\n"
+	                                 "################################################\n";
+}
+
+Level::Level(const AssetLoader& assets, const GameArt& art) : art(art), chunkLayouts(assets.chunks) {}
+
+std::optional<sf::Vector2f> Level::restart(float playerWidth)
+{
+	chunks.clear();
+	repeatStartingChunk = true;
+	rightRotation = { std::vector<std::size_t>(chunkLayouts.size()), 0 };
+	leftRotation = { std::vector<std::size_t>(chunkLayouts.size()), 0 };
+	nextChunkX = 0.f;
+	previousChunkX = 0.f;
+	chunks.emplace_back(startingChunk);
+	chunks.back().placeFossils(art);
+	nextChunkX = chunks.back().getWidth();
+
+	const auto tops = chunks.front().getGroundTops();
+	const float halfWidth = playerWidth / 2.f;
+	const sf::FloatRect* spawnGround = nullptr;
+	float spawnX = chunks.front().getWidth() / 2.f;
+	for (const auto& top : tops) {
+		if (top.position.x <= spawnX - halfWidth && top.position.x + top.size.x >= spawnX + halfWidth &&
+		    (!spawnGround || top.position.y < spawnGround->position.y))
+			spawnGround = &top;
+	}
+	// If the middle has a hole, find another full-width foothold.
+	if (!spawnGround)
+		for (const auto& top : tops)
+			if (top.size.x >= halfWidth * 2.f) {
+				spawnGround = &top;
+				spawnX = top.position.x + top.size.x / 2.f;
+				break;
+			}
+	if (spawnGround) return sf::Vector2f(spawnX, spawnGround->position.y);
+	return std::nullopt;
+}
+
+void Level::startRun(const sf::FloatRect& view)
+{
+	repeatStartingChunk = false;
+	// Replace only unseen preview terrain; keep the visible ground continuous.
+	while (chunks.size() > 1 &&
+	       chunks.back().getRight() - chunks.back().getWidth() > view.position.x + view.size.x + 4.f) {
+		nextChunkX = chunks.back().getRight() - chunks.back().getWidth();
+		chunks.pop_back();
+	}
+	ensureView(view, false);
+}
+
+void Level::update(float seconds)
+{
+	for (auto& chunk : chunks) chunk.updatePickupEffects(seconds);
+}
+
+void Level::updateView(const sf::FloatRect& view, bool runningLeft, bool cameraMovingLeft)
+{
+	const float cameraLeft = view.position.x;
+	const float viewWidth = view.size.x;
+	// Remove terrain as soon as it leaves the trailing screen edge, including
+	// the grass overhang. During a turn, wait for the camera to match the new
+	// running direction so cleanup cannot remove terrain we are turning toward.
+	while (!runningLeft && !cameraMovingLeft && !chunks.empty() && chunks.front().getRight() + 4.f < cameraLeft) {
+		previousChunkX = chunks.front().getRight();
+		chunks.pop_front();
+	}
+	while (runningLeft && cameraMovingLeft && !chunks.empty() &&
+	       chunks.back().getRight() - chunks.back().getWidth() - 4.f > cameraLeft + viewWidth) {
+		// Resume forward generation at the newly exposed boundary on the next turn.
+		nextChunkX = chunks.back().getRight() - chunks.back().getWidth();
+		chunks.pop_back();
+	}
+	ensureView(view, runningLeft);
+}
+
+void Level::ensureView(const sf::FloatRect& view, bool runningLeft)
+{
+	auto& rotation = runningLeft ? leftRotation : rightRotation;
+	const float cameraLeft = view.position.x;
+	const float viewWidth = view.size.x;
+	// Prepare terrain beyond the leading screen edge in either direction.
+	while (runningLeft ? previousChunkX > cameraLeft - 800.f
+	                                        : nextChunkX < cameraLeft + viewWidth + 800.f) {
+		const bool fallback = repeatStartingChunk || chunkLayouts.empty();
+		std::size_t index = 0;
+		if (!fallback) {
+			// Pick unused layouts randomly, then the least recently played layout.
+			// This keeps a full rotation between repeats, even across cycle boundaries.
+			const auto oldest = *std::min_element(rotation.lastUsed.begin(), rotation.lastUsed.end());
+			std::vector<std::size_t> candidates;
+			for (std::size_t i = 0; i < rotation.lastUsed.size(); ++i)
+				if (rotation.lastUsed[i] == oldest) candidates.push_back(i);
+			index = candidates[std::uniform_int_distribution<std::size_t>(0, candidates.size() - 1)(randomEngine)];
+		}
+		const std::string& layout = fallback ? startingChunk : chunkLayouts[index];
+		
+		if (runningLeft) chunks.emplace_front(layout, previousChunkX, true);
+		else chunks.emplace_back(layout, nextChunkX);
+
+		auto& chunk = runningLeft ? chunks.front() : chunks.back();
+		if (chunk.getWidth() <= 0.f) {
+			if (runningLeft) chunks.pop_front();
+			else chunks.pop_back();
+			if (!fallback) {
+				chunkLayouts.erase(chunkLayouts.begin() + index);
+				rightRotation.lastUsed.erase(rightRotation.lastUsed.begin() + index);
+				leftRotation.lastUsed.erase(leftRotation.lastUsed.begin() + index);
+			}
+			continue;
+		}
+		chunk.placeFossils(art);
+		if (!fallback) rotation.lastUsed[index] = ++rotation.generatedCount;
+		if (runningLeft) previousChunkX = chunk.getRight() - chunk.getWidth();
+		else nextChunkX = chunk.getRight();
+	}
+}
+
+std::vector<Collider> Level::getColliders() const
+{
+	std::vector<Collider> result;
+	for (const auto& chunk : chunks) {
+		const auto colliders = chunk.getColliders();
+		result.insert(result.end(), colliders.begin(), colliders.end());
+	}
+	return result;
+}
+
+std::vector<Chunk::Pickup> Level::collect(const sf::FloatRect& playerBounds)
+{
+	std::vector<Chunk::Pickup> result;
+	for (auto& chunk : chunks) {
+		const auto pickups = chunk.collect(playerBounds, art, randomEngine);
+		result.insert(result.end(), pickups.begin(), pickups.end());
+	}
+	return result;
+}
+
+void Level::drawTerrain(sf::RenderTarget& target, const sf::FloatRect& view) const
+{
+	const float cameraLeft = view.position.x;
+	const float viewWidth = view.size.x;
+	for (const auto& chunk : chunks) {
+		if (chunk.getRight() >= cameraLeft && chunk.getRight() - chunk.getWidth() <= cameraLeft + viewWidth)
+			chunk.drawTerrain(target, art);
+	}
+
+	std::vector<sf::FloatRect> groundTops;
+	std::vector<sf::FloatRect> groundBottoms;
+	for (const auto& chunk : chunks) {
+		const auto tops = chunk.getGroundTops();
+		groundTops.insert(groundTops.end(), tops.begin(), tops.end());
+		const auto bottoms = chunk.getGroundBottoms();
+		groundBottoms.insert(groundBottoms.end(), bottoms.begin(), bottoms.end());
+	}
+	// Grass last: neighboring soil must not cover the decorative end overhangs.
+	for (const auto& chunk : chunks) {
+		if (chunk.getRight() + 4.f >= cameraLeft && chunk.getRight() - chunk.getWidth() - 4.f <= cameraLeft + viewWidth)
+			chunk.drawGrass(target, art, groundTops, groundBottoms);
+	}
+}
+
+void Level::drawCollectibles(sf::RenderTarget& target, const sf::FloatRect& view) const
+{
+	for (const auto& chunk : chunks)
+		if (chunk.getRight() + 44.f >= view.position.x &&
+		    chunk.getRight() - chunk.getWidth() - 44.f <= view.position.x + view.size.x)
+			chunk.drawCollectibles(target, art);
+}

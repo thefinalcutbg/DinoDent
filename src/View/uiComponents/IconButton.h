@@ -34,6 +34,8 @@ public:
 
     explicit IconButton(QWidget* parent = nullptr);
 
+    bool fillWholeButton = false;
+
     void setHoverColor(const QColor& color);
     void setBackgroundColor(const QColor& color);
 

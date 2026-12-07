@@ -7,5 +7,6 @@ enum class TabType {
     PerioStatus,
     TreatmentPlan,
     Financial,
-	Calendar 
+	Calendar,
+    Game
 };

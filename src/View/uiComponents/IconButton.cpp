@@ -69,6 +69,10 @@ void IconButton::paintEvent(QPaintEvent*)
 
     int padding = m_clicked && m_shring_on_click && m_hover ? 15 : 12;
 
+    if (fillWholeButton) {
+        padding = m_clicked && m_shring_on_click && m_hover ? 5 : 0;
+    }
+
     QRect iconRect(rect().center(), QSize(rect().width() - padding, rect().height() - padding));
     iconRect.moveCenter(rect().center());
 
@@ -87,8 +91,17 @@ void IconButton::paintEvent(QPaintEvent*)
 
     if (!icon().isNull()) {
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+        painter.save();
+
+        if (fillWholeButton) {
+            painter.setClipPath(path);
+        }
+
         icon().paint(&painter, iconRect, Qt::AlignCenter, iconMode);
         painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+
+        painter.restore();
     }
 
     if (!m_badgeText.isEmpty()) {

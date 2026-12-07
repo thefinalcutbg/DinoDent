@@ -135,7 +135,7 @@
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>$(SolutionDir)\dependencies\lib\Release;$(SolutionDir)\dependencies\lib;$(Qt_LIBPATH_);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>limereport.lib;libcrypto.lib;libssl.lib;libxml2.lib;libp11.lib;STPadLib.lib;$(Qt_LIBS_);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>limereport.lib;libcrypto.lib;libssl.lib;libxml2.lib;libp11.lib;STPadLib.lib;sfml-graphics.lib;sfml-system.lib;sfml-window.lib;$(Qt_LIBS_);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
@@ -228,6 +228,15 @@
     <ClCompile Include="include\json\jsoncpp.cpp" />
     <ClCompile Include="src\Database\DbNotification.cpp" />
     <ClCompile Include="src\Database\DbTreatmentPlan.cpp" />
+    <ClCompile Include="src\Game\AssetLoader.cpp" />
+    <ClCompile Include="src\Game\Chunk.cpp" />
+    <ClCompile Include="src\Game\Collision.cpp" />
+    <ClCompile Include="src\Game\Game.cpp" />
+    <ClCompile Include="src\Game\GameArt.cpp" />
+    <ClCompile Include="src\Game\GameWidget.cpp" />
+    <ClCompile Include="src\Game\Level.cpp" />
+    <ClCompile Include="src\Game\PickupEffect.cpp" />
+    <ClCompile Include="src\Game\Player.cpp" />
     <ClCompile Include="src\Model\CalendarStructs.cpp" />
     <ClCompile Include="src\Model\Dental\Diagnosis.cpp" />
     <ClCompile Include="src\Model\Dental\HISDental.cpp" />
@@ -596,6 +605,16 @@
     <ClInclude Include="src\Database\DbBackend.h" />
     <ClInclude Include="src\Database\DbNotification.h" />
     <ClInclude Include="src\Database\DbTreatmentPlan.h" />
+    <ClInclude Include="src\Game\AssetLoader.h" />
+    <ClInclude Include="src\Game\Chunk.h" />
+    <ClInclude Include="src\Game\Collision.h" />
+    <ClInclude Include="src\Game\Game.h" />
+    <ClInclude Include="src\Game\GameArt.h" />
+    <QtMoc Include="src\Game\GameWidget.h" />
+    <ClInclude Include="src\Game\Level.h" />
+    <ClInclude Include="src\Game\PickupEffect.h" />
+    <ClInclude Include="src\Game\Player.h" />
+    <ClInclude Include="src\Game\TileType.h" />
     <ClInclude Include="src\Model\CalendarStructs.h" />
     <QtMoc Include="src\View\Widgets\TreatmentPlanView.h" />
     <QtMoc Include="src\View\Widgets\UnfavourableDialog.h" />

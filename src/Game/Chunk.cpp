@@ -11,7 +11,7 @@ namespace
 {
 	sf::FloatRect collectibleBounds(TileType type, sf::Vector2f cellPosition, float cellSize)
 	{
-		const float size = type == TileType::TOOTH ? 24.f : 36.f;
+		const float size = type == TileType::PTERODACTYL ? 88.f : (type == TileType::TOOTH ? 24.f : 36.f);
 		const float inset = (cellSize - size) / 2.f;
 		return { cellPosition + sf::Vector2f(inset, inset), { size, size } };
 	}
@@ -64,7 +64,10 @@ std::vector<Chunk::Pickup> Chunk::collect(const sf::FloatRect& playerBounds, con
 	float height = rows.size() * tileSize;
 	float topY = BottomY - height;
 
-	auto overlap = playerBounds.findIntersection({ { startX, topY }, { m_width, height } });
+	// Large birds extend beyond their authored cell; include neighboring cells.
+	const sf::FloatRect searchBounds{ playerBounds.position - sf::Vector2f(44.f, 44.f),
+	                                  playerBounds.size + sf::Vector2f(88.f, 88.f) };
+	auto overlap = searchBounds.findIntersection({ { startX, topY }, { m_width, height } });
 
 	if (!overlap) return result;
 
@@ -85,10 +88,16 @@ std::vector<Chunk::Pickup> Chunk::collect(const sf::FloatRect& playerBounds, con
 			case 't': type = TileType::TOOTH; break;
 			case 'r': type = TileType::REVERSE_ARROW; break;
 			case 'j': type = TileType::DOUBLE_JUMP; break;
+			case 'p': type = TileType::PTERODACTYL; break;
 			default: continue;
 			}
-			result.push_back({ type, { startX + column * tileSize, topY + row * tileSize } });
-			pickupEffects.emplace_back(art, type,
+			const sf::Vector2f cellPosition{ startX + column * tileSize, topY + row * tileSize };
+			const sf::FloatRect hitbox = type == TileType::PTERODACTYL
+			    ? collectibleBounds(type, cellPosition, tileSize)
+			    : sf::FloatRect(cellPosition, { tileSize, tileSize });
+			if (!playerBounds.findIntersection(hitbox)) continue;
+			result.push_back({ type, cellPosition, startX, startX + m_width });
+			if (type != TileType::PTERODACTYL) pickupEffects.emplace_back(art, type,
 			    collectibleBounds(type, result.back().position, tileSize), random);
 			rows[row][column] = '.';
 		}
@@ -114,6 +123,7 @@ sf::FloatRect Chunk::terrainBounds(int row, int first, int end) const
 
 void Chunk::updatePickupEffects(float seconds)
 {
+	collectibleAnimation = std::fmod(collectibleAnimation + seconds, 0.5f);
 	for (auto& effect : pickupEffects) effect.update(seconds);
 	std::erase_if(pickupEffects, [](const PickupEffect& effect) { return effect.finished(); });
 }
@@ -122,8 +132,8 @@ void Chunk::drawCollectibles(sf::RenderTarget& target, const GameArt& art) const
 	float topY = BottomY - rows.size() * tileSize;
 
 	for (std::size_t row = 0; row < rows.size(); ++row)
-		for (auto column = rows[row].find_first_of("trj"); column != std::string::npos;
-		     column = rows[row].find_first_of("trj", column + 1)) {
+		for (auto column = rows[row].find_first_of("trjp"); column != std::string::npos;
+		     column = rows[row].find_first_of("trjp", column + 1)) {
 			
 			TileType type;
 
@@ -131,11 +141,12 @@ void Chunk::drawCollectibles(sf::RenderTarget& target, const GameArt& art) const
 			case 't': type = TileType::TOOTH; break;
 			case 'r': type = TileType::REVERSE_ARROW; break;
 			case 'j': type = TileType::DOUBLE_JUMP; break;
+			case 'p': type = TileType::PTERODACTYL; break;
 			default: continue;
 			}
 
 			art.drawCollectible(target, type,
-			    collectibleBounds(type, { startX + column * tileSize, topY + row * tileSize }, tileSize));
+			    collectibleBounds(type, { startX + column * tileSize, topY + row * tileSize }, tileSize), collectibleAnimation);
 		}
 
 	for (const auto& effect : pickupEffects)

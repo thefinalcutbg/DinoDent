@@ -235,5 +235,9 @@
         <file>chunks/chunk_17.txt</file>
         <file>textures/intro-keyboard.png</file>
         <file>textures/collected-teeth.png</file>
+        <file>chunks/chunk_18.txt</file>
+        <file>chunks/chunk_19.txt</file>
+        <file>chunks/chunk_20.txt</file>
+        <file>textures/pterodactyl.png</file>
     </qresource>
 </RCC>

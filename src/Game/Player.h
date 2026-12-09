@@ -1,5 +1,6 @@
 #pragma once
 #include "Collision.h"
+#include <vector>
 
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -24,10 +25,30 @@ class Player
 	float idleTime = 0.f;
 	float wingFlapRemaining = 0.f;
 	bool facingLeft = false;
+	bool pterodactylActive = false;
+	float flightChunkLeft = 0.f;
+	float flightChunkRight = 0.f;
+	float pterodactylAnimation = 0.f;
+	float pterodactylFlapRemaining = 0.f;
+	float carriedBlinkDelay = 3.f;
+	float carriedBlinkRemaining = 0.f;
+	struct DepartingPterodactyl {
+		sf::Vector2f position;
+		float direction;
+		float remaining = 1.5f;
+	};
+	std::vector<DepartingPterodactyl> departingPterodactyls;
+	void releasePterodactyl();
 	sf::RectangleShape rectangle;
 
 public:
 	Player();
+	static constexpr float pterodactylSpeed = 400.f;
+	static constexpr float pterodactylFlapSpeed = 420.f;
+	void enablePterodactyl(float chunkLeft, float chunkRight);
+	bool hasPterodactyl() const { return pterodactylActive; }
+	sf::FloatRect getPterodactylBounds() const;
+	void applyPterodactylCollision(const Collision::Result& collision);
 	void update(float elapsedSeconds, bool jumpKey, float speed = 300.f, bool jumpPressed = false);
 	void draw(sf::RenderTarget& target, const GameArt& art) const;
 	sf::FloatRect getBounds() const;

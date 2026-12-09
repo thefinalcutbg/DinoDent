@@ -10,12 +10,6 @@ namespace
 	                                 "................................................\n"
 	                                 "................................................\n"
 	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
 	                                 "################################################\n"
 	                                 "################################################\n";
 }
@@ -103,12 +97,17 @@ void Level::ensureView(const sf::FloatRect& view, bool runningLeft)
 		const bool fallback = repeatStartingChunk || chunkLayouts.empty();
 		std::size_t index = 0;
 		if (!fallback) {
-			// Pick unused layouts randomly, then the least recently played layout.
-			// This keeps a full rotation between repeats, even across cycle boundaries.
-			const auto oldest = *std::min_element(rotation.lastUsed.begin(), rotation.lastUsed.end());
+			// Start a fresh random cycle once every layout has been used.
+			if (std::all_of(rotation.lastUsed.begin(), rotation.lastUsed.end(),
+			                [&](std::size_t used) { return used > rotation.cycleStart; }))
+				rotation.cycleStart = rotation.generatedCount;
 			std::vector<std::size_t> candidates;
 			for (std::size_t i = 0; i < rotation.lastUsed.size(); ++i)
-				if (rotation.lastUsed[i] == oldest) candidates.push_back(i);
+				if (rotation.lastUsed[i] <= rotation.cycleStart &&
+				    // A different first layout guarantees a different cycle order.
+				    !(rotation.generatedCount == rotation.cycleStart && rotation.lastUsed.size() > 1 &&
+				      rotation.firstInCycle == i))
+					candidates.push_back(i);
 			index = candidates[std::uniform_int_distribution<std::size_t>(0, candidates.size() - 1)(randomEngine)];
 		}
 		const std::string& layout = fallback ? startingChunk : chunkLayouts[index];
@@ -124,11 +123,18 @@ void Level::ensureView(const sf::FloatRect& view, bool runningLeft)
 				chunkLayouts.erase(chunkLayouts.begin() + index);
 				rightRotation.lastUsed.erase(rightRotation.lastUsed.begin() + index);
 				leftRotation.lastUsed.erase(leftRotation.lastUsed.begin() + index);
+				for (auto* state : { &rightRotation, &leftRotation }) {
+					if (state->firstInCycle == index) state->firstInCycle.reset();
+					else if (state->firstInCycle && *state->firstInCycle > index) --*state->firstInCycle;
+				}
 			}
 			continue;
 		}
 		chunk.placeFossils(art);
-		if (!fallback) rotation.lastUsed[index] = ++rotation.generatedCount;
+		if (!fallback) {
+			if (rotation.generatedCount == rotation.cycleStart) rotation.firstInCycle = index;
+			rotation.lastUsed[index] = ++rotation.generatedCount;
+		}
 		if (runningLeft) previousChunkX = chunk.getRight() - chunk.getWidth();
 		else nextChunkX = chunk.getRight();
 	}

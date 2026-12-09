@@ -19,6 +19,7 @@ class Game
 	float cameraLeft = 0.f;
 	float cameraTop = 0.f;
 	float cameraVelocity = 0.f;
+	bool cameraTurning = false;
 	float viewWidth = 800.f;
 	float runSpeed = startingRunSpeed;
 	bool dead = false;

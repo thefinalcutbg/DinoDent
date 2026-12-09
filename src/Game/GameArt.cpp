@@ -52,6 +52,10 @@ GameArt::GameArt() : GameArt(AssetLoader{}) {}
 
 GameArt::GameArt(const AssetLoader& assets)
 {
+	for (std::size_t i = 0; i < pterodactyl.size(); ++i) {
+		const auto& bird = assets.image(static_cast<AssetLoader::IMAGE_ID>(AssetLoader::PTERODACTYL_BEGIN + i));
+		if (bird.getSize().x && pterodactyl[i].loadFromImage(bird)) pterodactyl[i].setSmooth(false);
+	}
 	const auto& help = assets.image(AssetLoader::INTRO_KEYBOARD);
 	if (help.getSize().x && introHelp.loadFromImage(help)) introHelp.setSmooth(true);
 	const auto& title = assets.image(AssetLoader::COLLECTED_TEETH);
@@ -256,8 +260,12 @@ void GameArt::drawScore(sf::RenderTarget& target, unsigned int score, sf::Vector
 	}
 }
 
-void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf::FloatRect& bounds) const
+void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf::FloatRect& bounds, float animation) const
 {
+	if (type == TileType::PTERODACTYL) {
+		drawPterodactyl(target, bounds.position + bounds.size / 2.f, false, animation);
+		return;
+	}
 	const auto& texture = collectibles[static_cast<std::size_t>(type) - 1];
 	const auto size = sf::Vector2f(texture.getSize());
 	if (size.x == 0.f || size.y == 0.f) {
@@ -274,6 +282,21 @@ void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf:
 	target.draw(sprite);
 }
 
+void GameArt::drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, bool left, float animation, float scale) const
+{
+	const int frame = static_cast<int>(std::fmod(std::max(0.f, animation) * 12.f, 6.f));
+	const auto size = pterodactyl[frame].getSize();
+	if (size.x == 0 || size.y == 0) return;
+	const sf::Vector2i cell(size);
+	sf::Sprite sprite(pterodactyl[frame]);
+	// The sheet keeps the hooked feet at the same location in all six cells.
+	// Preserve the full cell rather than trimming each pose and shifting its pivot.
+	sprite.setOrigin({ cell.x * (240.f / 512.f), cell.y * (310.f / 512.f) });
+	const float pixelScale = (0.19f * 512.f / cell.x) * scale;
+	sprite.setScale({ left ? -pixelScale : pixelScale, pixelScale });
+	sprite.setPosition(center);
+	target.draw(sprite);
+}
 void GameArt::drawDinosaurWing(sf::RenderTarget& target, unsigned int frame, sf::Vector2f shoulder, bool left, bool farWing) const
 {
 	if (frame >= wings.size() || wings[frame].getSize().x == 0) return;

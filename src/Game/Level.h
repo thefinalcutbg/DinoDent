@@ -18,6 +18,8 @@ class Level
 	{
 		std::vector<std::size_t> lastUsed;
 		std::size_t generatedCount = 0;
+		std::size_t cycleStart = 0;
+		std::optional<std::size_t> firstInCycle;
 	};
 	Rotation rightRotation;
 	Rotation leftRotation;

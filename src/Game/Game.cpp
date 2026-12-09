@@ -1,5 +1,6 @@
 #include "Game.h"
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -21,6 +22,7 @@ void Game::restart()
 	cameraLeft = 0.f;
 	cameraTop = 0.f;
 	cameraVelocity = 0.f;
+	cameraTurning = false;
 	runStarted = dead;
 	dead = false;
 	isPaused = false;
@@ -70,8 +72,10 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 		level.startRun(getViewBounds());
 	}
 	const auto previousBounds = player.getBounds();
+	const auto previousBirdBounds = player.getPterodactylBounds();
+	const bool wasFlying = player.hasPterodactyl();
 
-	if (runStarted && runSpeed < 700) {
+	if (runStarted && !player.hasPterodactyl() && runSpeed < 700) {
 		runSpeed += 3.5f * elapsedSeconds;
 	}
 
@@ -82,6 +86,14 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 	auto collision = Collision::move(previousBounds, movement, terrain);
 	
 	player.applyCollision(collision);
+	if (wasFlying && player.hasPterodactyl()) {
+		const auto resolvedMovement = player.getBounds().position - previousBounds.position;
+		player.applyPterodactylCollision(Collision::move(previousBirdBounds, resolvedMovement, terrain));
+		// Also catch terrain already overlapping the wing envelope at attachment.
+		for (const auto& surface : terrain)
+			if (!surface.oneWay && player.getPterodactylBounds().findIntersection(surface.bounds))
+				player.applyPterodactylCollision({ player.getPterodactylBounds(), true, false, false });
+	}
 
 	const auto position = player.getBounds();
 
@@ -95,9 +107,13 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 		case TileType::REVERSE_ARROW:
 			runningLeft = !runningLeft;
 			player.reverseDirection();
+			cameraTurning = true;
 			break;
 		case TileType::DOUBLE_JUMP:
 			player.enableDoubleJump();
+			break;
+		case TileType::PTERODACTYL:
+			player.enablePterodactyl(pickup.chunkLeft, pickup.chunkRight);
 			break;
 		default:
 			break;
@@ -110,21 +126,37 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 	}
 	const float playerCenter = position.position.x + position.size.x / 2.f;
 	// Keep gentle pressure from behind, and follow faster when the player advances.
-	const float autoScrollSpeed = runSpeed * 0.7f;
-	// Track with velocity, never a positional snap when the direction changes.
-	// The old min/max position clamp jumped to a different tracking line as the
-	// camera crossed zero; stored cameraVelocity also ignored that extra movement.
+	// Flight uses the same speed as running, including camera catch-up limits.
+	const float cameraRunSpeed = runSpeed;
+	const float autoScrollSpeed = cameraRunSpeed * 0.7f;
+	// Follow actual momentum through a turn; scrolling in the new direction
+	// while the dinosaur is still braking can push it out of the opposite edge.
 	const float error = playerCenter - (cameraLeft + viewWidth * 0.5f);
 	float targetCameraSpeed = player.getHorizontalVelocity() + error * 4.f;
-	targetCameraSpeed = runningLeft ? std::min(-autoScrollSpeed, targetCameraSpeed)
-	                               : std::max(autoScrollSpeed, targetCameraSpeed);
-	targetCameraSpeed = std::clamp(targetCameraSpeed, -runSpeed * 1.5f, runSpeed * 1.5f);
-	const float cameraAcceleration = player.isBraking() ? 800.f : 1200.f;
+	if (!cameraTurning)
+		targetCameraSpeed = runningLeft ? std::min(-autoScrollSpeed, targetCameraSpeed)
+		                               : std::max(autoScrollSpeed, targetCameraSpeed);
+	targetCameraSpeed = std::clamp(targetCameraSpeed, -cameraRunSpeed * 1.5f, cameraRunSpeed * 1.5f);
+	const float cameraAcceleration = cameraTurning ? 2400.f : (player.isBraking() ? 800.f : 1200.f);
 	cameraVelocity += std::clamp(targetCameraSpeed - cameraVelocity,
 	                             -cameraAcceleration * elapsedSeconds, cameraAcceleration * elapsedSeconds);
-	const bool cameraMovingLeft = cameraVelocity < 0.f;
+	const float previousCameraLeft = cameraLeft;
 	const float scrollDistance = cameraVelocity * elapsedSeconds;
 	cameraLeft += scrollDistance;
+	if (cameraTurning) {
+		// A fixed safe region protects narrow views and rapid repeated turns.
+		// It does not switch sides when velocity crosses zero.
+		const float halfPlayer = position.size.x * 0.5f;
+		const float margin = std::min(viewWidth * 0.5f, halfPlayer + viewWidth * 0.1f);
+		cameraLeft = std::clamp(cameraLeft, playerCenter - viewWidth + margin, playerCenter - margin);
+		if (elapsedSeconds > 0.f)
+			cameraVelocity = (cameraLeft - previousCameraLeft) / elapsedSeconds;
+		if (!player.isBraking() &&
+		    std::abs(playerCenter - (cameraLeft + viewWidth * 0.5f)) < viewWidth * 0.05f + cameraRunSpeed * elapsedSeconds &&
+		    std::abs(cameraVelocity - player.getHorizontalVelocity()) < cameraRunSpeed * 0.1f)
+			cameraTurning = false;
+	}
+	const bool cameraMovingLeft = cameraVelocity < 0.f;
 	if (cameraMovingLeft ? position.position.x > cameraLeft + viewWidth
 	                : position.position.x + position.size.x < cameraLeft) {
 		dead = true;

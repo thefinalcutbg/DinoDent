@@ -29,6 +29,8 @@ public:
 	{
 		TileType type;
 		sf::Vector2f position; // Top-left of the collected tile in world coordinates.
+		float chunkLeft;
+		float chunkRight;
 	};
 
 	std::vector<Pickup> collect(const sf::FloatRect& playerBounds, const GameArt& art, std::mt19937& random);
@@ -43,6 +45,7 @@ public:
 private:
 	std::vector<std::string> rows;
 	std::vector<PickupEffect> pickupEffects;
+	float collectibleAnimation = 0.f;
 	char tileAt(int row, int column) const;
 	int terrainRunEnd(int row, int column) const;
 	sf::FloatRect terrainBounds(int row, int first, int end) const;

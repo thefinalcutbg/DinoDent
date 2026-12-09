@@ -1,26 +1,37 @@
+
 #pragma once
 
 #include "Game.h"
+
 #include <QWidget>
+#include <QWindow>
 #include <QTimer>
 #include <QElapsedTimer>
-#include <SFML/Graphics/RenderTexture.hpp>
+
+#include <SFML/Graphics/RenderWindow.hpp>
 
 class GameWidget : public QWidget
 {
     Q_OBJECT
 
-    bool setKey(int key, bool pressed);
-
     Game game;
 
     bool jumpKey = false;
     bool jumpPressed = false;
+    bool spaceDown = false;
 
-    sf::RenderTexture surface;
+    QWindow* renderWindow = nullptr;
+    QWidget* container = nullptr;
+
+    sf::RenderWindow surface;
 
     QTimer timer;
     QElapsedTimer clock;
+
+    void renderFrame();
+    void resetInput();
+
+    bool setKey(int key, bool pressed);
 
 public:
 
@@ -33,9 +44,11 @@ signals:
 
 protected:
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
-    void paintEvent(QPaintEvent* event) override;
+
     void keyPressEvent(QKeyEvent* event) override;
     void keyReleaseEvent(QKeyEvent* event) override;
     void focusOutEvent(QFocusEvent* event) override;

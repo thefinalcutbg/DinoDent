@@ -19,7 +19,10 @@ unix:!macx {
         hidapi-hidraw \
         libxml-2.0 \
         libp11 \
-        openssl
+        openssl \
+        sfml-graphics \
+        sfml-window \
+        sfml-system
 }
 
 macx {
@@ -32,6 +35,7 @@ macx {
   LIBS += -L$$DEPFOLDER/lib -lhidapi
   OPENSSL_LIBS= -L$$DEPFOLDER/lib -lcrypto -lssl
   LIBS += -L$$DEPFOLDER/lib -lxml2 -lp11 -lcrypto -lssl
+  LIBS += -L$$DEPFOLDER/lib -lsfml-graphics -lsfml-window -lsfml-system
 
 
   ICON = $$PWD/installer/macos/icon.icns
@@ -78,6 +82,16 @@ HEADERS += \
     src/Database/RqliteBackend.h \
     src/Database/SqliteBackend.h \
     src/DbUpdates/Updater.h \
+    src/Game/AssetLoader.h \
+    src/Game/Chunk.h \
+    src/Game/Collision.h \
+    src/Game/Game.h \
+    src/Game/GameArt.h \
+    src/Game/GameWidget.h \
+    src/Game/Level.h \
+    src/Game/PickupEffect.h \
+    src/Game/Player.h \
+    src/Game/TileType.h \
     src/GlobalSettings.h \
     src/Model/Allergy.h \
     src/Model/CalendarStructs.h \
@@ -476,6 +490,15 @@ SOURCES += \
     src/DbUpdates/Update19.cpp \
     src/DbUpdates/Update20_21.cpp \
     src/DbUpdates/Updater.cpp \
+    src/Game/AssetLoader.cpp \
+    src/Game/Chunk.cpp \
+    src/Game/Collision.cpp \
+    src/Game/Game.cpp \
+    src/Game/GameArt.cpp \
+    src/Game/GameWidget.cpp \
+    src/Game/Level.cpp \
+    src/Game/PickupEffect.cpp \
+    src/Game/Player.cpp \
     src/GlobalSettings.cpp \
     src/Model/Allergy.cpp \
     src/Model/CalendarStructs.cpp \

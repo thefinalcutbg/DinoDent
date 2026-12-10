@@ -28,7 +28,7 @@ Chunk::Chunk(const std::string& layout, float edgeX, bool mirrored) : startX(edg
 
 		if (line.empty()) continue;
 
-		if (line.back() == '\r') line.pop_back();
+		if (line.back() == '\r') line.pop_back(); //windows line ending
 
 		m_width = std::max(m_width, line.size()*tileSize);
 
@@ -47,8 +47,6 @@ Chunk::Chunk(const std::string& layout, float edgeX, bool mirrored) : startX(edg
 	}
 
 	if (mirrored) startX -= m_width;
-
-
 }
 
 char Chunk::tileAt(int row, int column) const

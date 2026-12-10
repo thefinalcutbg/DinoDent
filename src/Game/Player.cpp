@@ -91,7 +91,7 @@ void Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPr
 	else idleTime = 0.f;
 	const bool running = grounded && !jumpKey && std::abs(velocityX) >= 1.f &&
 	                     turnFrame == (facingLeft ? 5.f : 0.f);
-	if (running) runBlinkDelay = std::max(0.f, runBlinkDelay - elapsedSeconds);
+	if (running && !isBraking()) runBlinkDelay = std::max(0.f, runBlinkDelay - elapsedSeconds);
 	else blinkThisRunCycle = false;
 
 	// Releasing Space early cuts the ascent; holding keeps the full jump.
@@ -108,7 +108,7 @@ void Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPr
 	const float nextRunFrame = runFrame + 12.f * elapsedSeconds * std::abs(velocityX) / 400.f;
 	if (nextRunFrame >= 6.f) {
 		// Choose at the cycle boundary, so repeated draws never flicker between poses.
-		blinkThisRunCycle = running && runBlinkDelay <= 0.f;
+		blinkThisRunCycle = running && !isBraking() && runBlinkDelay <= 0.f;
 		if (blinkThisRunCycle) runBlinkDelay = nextRunBlinkDelay();
 	}
 	runFrame = std::fmod(nextRunFrame, 6.f);

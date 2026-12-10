@@ -7,7 +7,7 @@ namespace
 	constexpr unsigned int toothPoints = 1;
 }
 
-Game::Game() : level(AssetLoader(), art)
+Game::Game() : level(art)
 {
 	const auto spawn = level.restart(player.getBounds().size.x);
 
@@ -61,11 +61,14 @@ void Game::setViewWidth(float width)
 
 void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 {
-	level.update(elapsedSeconds);
-
 	if (jumpKey || jumpPressed) isPaused = false;
 
-	if (dead || isPaused) return;
+	if (isPaused) return;
+
+	// Collectible pterodactyls and pickup effects share the level animation clock.
+	level.update(elapsedSeconds);
+
+	if (dead) return;
 
 	if (!runStarted && (jumpKey || jumpPressed)) {
 		runStarted = true;
@@ -76,7 +79,7 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 	const bool wasFlying = player.hasPterodactyl();
 
 	if (runStarted && !player.hasPterodactyl() && runSpeed < 700) {
-		runSpeed += 3.5f * elapsedSeconds;
+		runSpeed += 7.f * elapsedSeconds;
 	}
 
 	player.update(elapsedSeconds, jumpKey, runSpeed, jumpPressed);

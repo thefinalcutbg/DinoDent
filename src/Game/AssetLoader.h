@@ -1,10 +1,10 @@
 #pragma once
 
-#include <SFML/Graphics/Image.hpp>
+#include <SFML/Graphics/Texture.hpp>
 #include <string>
 #include <vector>
 
-struct AssetLoader
+namespace AssetLoader
 {
 	enum IMAGE_ID : std::size_t
 	{
@@ -33,10 +33,10 @@ struct AssetLoader
 		IMAGE_COUNT
 	};
 
-	std::vector<sf::Image> images;
-	std::vector<std::string> chunks;
+	const sf::Texture& image(IMAGE_ID id);
 
-	AssetLoader();
+	const std::vector<std::string>& getChunks();
 
-	const sf::Image& image(IMAGE_ID id) const { return images[id]; }
+	static constexpr sf::Vector2u dinosaurFrameSize{ 279u, 200u };
+
 };

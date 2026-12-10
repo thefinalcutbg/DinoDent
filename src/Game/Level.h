@@ -7,7 +7,6 @@
 #include <random>
 #include <vector>
 
-struct AssetLoader;
 class GameArt;
 
 class Level
@@ -31,7 +30,7 @@ class Level
 
 public:
 	static constexpr float BottomY = Chunk::BottomY;
-	Level(const AssetLoader& assets, const GameArt& art);
+	Level(const GameArt& art);
 	std::optional<sf::Vector2f> restart(float playerWidth);
 	void startRun(const sf::FloatRect& view);
 	void update(float seconds);

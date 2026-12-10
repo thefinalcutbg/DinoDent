@@ -14,7 +14,7 @@ namespace
 	                                 "################################################\n";
 }
 
-Level::Level(const AssetLoader& assets, const GameArt& art) : art(art), chunkLayouts(assets.chunks) {}
+Level::Level(const GameArt& art) : art(art), chunkLayouts(AssetLoader::getChunks()) {}
 
 std::optional<sf::Vector2f> Level::restart(float playerWidth)
 {

@@ -120,7 +120,7 @@
             <string/>
            </property>
            <property name="maximum">
-            <double>10000.000000000000000</double>
+            <double>99000.000000000000000</double>
            </property>
           </widget>
          </item>

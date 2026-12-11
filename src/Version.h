@@ -9,7 +9,7 @@ struct Version {
 		
 		return {
 			.MAJOR = 2,
-            .MINOR = 18,
+            .MINOR = 17,
             .REVISION = 0
 		};
 	}

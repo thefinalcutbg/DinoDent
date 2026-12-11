@@ -239,5 +239,10 @@
         <file>chunks/chunk_19.txt</file>
         <file>chunks/chunk_20.txt</file>
         <file>textures/pterodactyl.png</file>
+        <file>chunks/chunk_21.txt</file>
+        <file>chunks/chunk_22.txt</file>
+        <file>chunks/chunk_23.txt</file>
+        <file>chunks/chunk_24.txt</file>
+        <file>chunks/chunk_25.txt</file>
     </qresource>
 </RCC>

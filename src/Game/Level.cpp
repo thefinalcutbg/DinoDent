@@ -39,6 +39,33 @@ std::optional<sf::Vector2f> Level::restart(sf::Vector2f playerSize, std::optiona
 			}
 		}
 		restartLayout = deathChunk->getOriginalLayout();
+
+        const float chunkLeft =
+            deathChunk->getRight() - deathChunk->getWidth();
+
+        if (*restartLayout == startingChunk)
+            retryChunkCount = 0;
+        else if (chunkLeft == 48 * Chunk::tileSize)
+            ++retryChunkCount;
+        else
+            retryChunkCount = 1;
+
+        if (retryChunkCount >= 3) {
+
+            auto candidates = chunkLayouts;
+
+            std::erase(candidates, *restartLayout);
+
+            if (!candidates.empty()) {
+                restartLayout = candidates[
+                    std::uniform_int_distribution<std::size_t>(
+                        0, candidates.size() - 1
+                        )(randomEngine)
+                ];
+            }
+
+            retryChunkCount = 0;
+        }
 	}
 	chunks.clear();
 	repeatStartingChunk = !restartLayout;

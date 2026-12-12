@@ -27,6 +27,7 @@ class Level
 	float nextChunkX = 0.f;
 	float previousChunkX = 0.f;
 	bool repeatStartingChunk = true;
+    int retryChunkCount = 0;
 
 public:
 	static constexpr float BottomY = Chunk::BottomY;

@@ -24,6 +24,8 @@ public:
 	               std::span<const sf::FloatRect> groundTops = {}, std::span<const sf::FloatRect> groundBottoms = {}) const;
 
 	const std::vector<std::string>& getRows() const { return rows; }
+	const std::string& getOriginalLayout() const { return originalLayout; }
+	bool isRunningLeft() const { return runningLeft; }
 
 	struct Pickup
 	{
@@ -31,6 +33,7 @@ public:
 		sf::Vector2f position; // Top-left of the collected tile in world coordinates.
 		float chunkLeft;
 		float chunkRight;
+		bool runningLeft;
 	};
 
 	std::vector<Pickup> collect(const sf::FloatRect& playerBounds, const GameArt& art, std::mt19937& random);
@@ -43,6 +46,7 @@ public:
 	float getRight() const { return startX + m_width; }
 
 private:
+	std::string originalLayout;
 	std::vector<std::string> rows;
 	std::vector<PickupEffect> pickupEffects;
 	float collectibleAnimation = 0.f;
@@ -57,4 +61,5 @@ private:
 	std::vector<Fossil> fossils;
 	float m_width = 0.f;
 	float startX = 0.f;
+	bool runningLeft = false;
 };

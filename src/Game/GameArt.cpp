@@ -268,7 +268,8 @@ void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf:
     target.draw(sprite);
 }
 
-void GameArt::drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, bool left, float animation, float scale) const
+void GameArt::drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, bool left, float animation,
+                              float scale, bool upsideDown) const
 {
     const int frame = static_cast<int>(std::fmod(std::max(0.f, animation) * 12.f, 6.f));
     const auto& texture = AssetLoader::image(static_cast<AssetLoader::IMAGE_ID>(AssetLoader::PTERODACTYL_BEGIN + frame));
@@ -278,7 +279,7 @@ void GameArt::drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, boo
     // All six 512 x 512 cells share this attachment pivot.
     sprite.setOrigin({ 240.f, 310.f });
     const float pixelScale = 0.19f * scale;
-    sprite.setScale({ left ? -pixelScale : pixelScale, pixelScale });
+    sprite.setScale({ left ? -pixelScale : pixelScale, upsideDown ? -pixelScale : pixelScale });
     sprite.setPosition(center);
     target.draw(sprite);
 }

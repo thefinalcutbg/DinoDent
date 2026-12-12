@@ -12,7 +12,7 @@ struct KeyInput;
 
 class Game
 {
-	static constexpr float startingRunSpeed = 450;
+	static constexpr float startingRunSpeed = 400;
 	GameArt art;
 	Player player;
 	Level level;

@@ -25,7 +25,8 @@ class GameArt
 
 public:
     GameArt();
-    void drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, bool left, float animation, float scale = 1.f) const;
+    void drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, bool left, float animation,
+                         float scale = 1.f, bool upsideDown = false) const;
     void drawBackground(sf::RenderTarget& target) const;
     bool drawSoil(sf::RenderTarget& target, const sf::FloatRect& bounds) const;
     bool drawGrass(sf::RenderTarget& target, const sf::FloatRect& bounds, bool leftCap, bool rightCap,

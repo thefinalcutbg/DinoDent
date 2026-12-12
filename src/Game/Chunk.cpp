@@ -17,7 +17,8 @@ namespace
 	}
 }
 
-Chunk::Chunk(const std::string& layout, float edgeX, bool mirrored) : startX(edgeX)
+Chunk::Chunk(const std::string& layout, float edgeX, bool mirrored)
+	: originalLayout(layout), startX(edgeX), runningLeft(mirrored)
 {
 	std::istringstream text(layout);
 
@@ -94,7 +95,7 @@ std::vector<Chunk::Pickup> Chunk::collect(const sf::FloatRect& playerBounds, con
 			    ? collectibleBounds(type, cellPosition, tileSize)
 			    : sf::FloatRect(cellPosition, { tileSize, tileSize });
 			if (!playerBounds.findIntersection(hitbox)) continue;
-			result.push_back({ type, cellPosition, startX, startX + m_width });
+			result.push_back({ type, cellPosition, startX, startX + m_width, runningLeft });
 			if (type != TileType::PTERODACTYL) pickupEffects.emplace_back(art, type,
 			    collectibleBounds(type, result.back().position, tileSize), random);
 			rows[row][column] = '.';
@@ -143,8 +144,10 @@ void Chunk::drawCollectibles(sf::RenderTarget& target, const GameArt& art) const
 			default: continue;
 			}
 
-			art.drawCollectible(target, type,
-			    collectibleBounds(type, { startX + column * tileSize, topY + row * tileSize }, tileSize), collectibleAnimation);
+			const auto bounds = collectibleBounds(type, { startX + column * tileSize, topY + row * tileSize }, tileSize);
+			if (type == TileType::PTERODACTYL)
+				art.drawPterodactyl(target, bounds.position + bounds.size / 2.f, runningLeft, collectibleAnimation);
+			else art.drawCollectible(target, type, bounds, collectibleAnimation);
 		}
 
 	for (const auto& effect : pickupEffects)

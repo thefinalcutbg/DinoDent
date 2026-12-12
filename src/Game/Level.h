@@ -31,7 +31,7 @@ class Level
 public:
 	static constexpr float BottomY = Chunk::BottomY;
 	Level(const GameArt& art);
-	std::optional<sf::Vector2f> restart(float playerWidth);
+	std::optional<sf::Vector2f> restart(sf::Vector2f playerSize, std::optional<float> deathX = std::nullopt);
 	void startRun(const sf::FloatRect& view);
 	void update(float seconds);
 	void ensureView(const sf::FloatRect& view, bool runningLeft);

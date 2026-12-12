@@ -35,10 +35,14 @@ class Player
 	struct DepartingPterodactyl {
 		sf::Vector2f position;
 		float direction;
+		bool dead;
+		float animation;
+		float fallSpeed = 0.f;
 		float remaining = 1.5f;
 	};
 	std::vector<DepartingPterodactyl> departingPterodactyls;
-	void releasePterodactyl();
+	float flapTime() const;
+	void releasePterodactyl(bool dead = false);
 	sf::RectangleShape rectangle;
 
 public:

@@ -3,6 +3,8 @@
 #include "GameArt.h"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace
 {
@@ -16,22 +18,52 @@ namespace
 
 Level::Level(const GameArt& art) : art(art), chunkLayouts(AssetLoader::getChunks()) {}
 
-std::optional<sf::Vector2f> Level::restart(float playerWidth)
+std::optional<sf::Vector2f> Level::restart(sf::Vector2f playerSize, std::optional<float> deathX)
 {
+	const float playerWidth = playerSize.x;
+	std::optional<std::string> restartLayout;
+	if (deathX && !chunks.empty()) {
+		// Use horizontal position even when the player has fallen below the chunk.
+		const Chunk* deathChunk = nullptr;
+		float nearest = std::numeric_limits<float>::max();
+		for (const auto& chunk : chunks) {
+			const float left = chunk.getRight() - chunk.getWidth();
+			const float distance = std::abs(*deathX - std::clamp(*deathX, left, chunk.getRight()));
+			if (!deathChunk || distance < nearest) {
+				deathChunk = &chunk;
+				nearest = distance;
+			}
+			if (*deathX >= left && *deathX < chunk.getRight()) {
+				deathChunk = &chunk;
+				break;
+			}
+		}
+		restartLayout = deathChunk->getOriginalLayout();
+	}
 	chunks.clear();
-	repeatStartingChunk = true;
+	repeatStartingChunk = !restartLayout;
 	rightRotation = { std::vector<std::size_t>(chunkLayouts.size()), 0 };
 	leftRotation = { std::vector<std::size_t>(chunkLayouts.size()), 0 };
-	nextChunkX = 0.f;
+	if (restartLayout) {
+		const auto layout = std::find(chunkLayouts.begin(), chunkLayouts.end(), *restartLayout);
+		if (layout != chunkLayouts.end()) {
+			const auto index = static_cast<std::size_t>(layout - chunkLayouts.begin());
+			// The restart already plays this layout, even if the player reverses later.
+			for (auto* rotation : { &rightRotation, &leftRotation }) {
+				rotation->firstInCycle = index;
+				rotation->lastUsed[index] = ++rotation->generatedCount;
+			}
+		}
+	}
 	previousChunkX = 0.f;
 	chunks.emplace_back(startingChunk);
 	chunks.back().placeFossils(art);
-	nextChunkX = chunks.back().getWidth();
+	nextChunkX = chunks.back().getRight();
 
 	const auto tops = chunks.front().getGroundTops();
 	const float halfWidth = playerWidth / 2.f;
 	const sf::FloatRect* spawnGround = nullptr;
-	float spawnX = chunks.front().getWidth() / 2.f;
+	float spawnX = chunks.front().getRight() - chunks.front().getWidth() / 2.f;
 	for (const auto& top : tops) {
 		if (top.position.x <= spawnX - halfWidth && top.position.x + top.size.x >= spawnX + halfWidth &&
 		    (!spawnGround || top.position.y < spawnGround->position.y))
@@ -45,15 +77,25 @@ std::optional<sf::Vector2f> Level::restart(float playerWidth)
 				spawnX = top.position.x + top.size.x / 2.f;
 				break;
 			}
-	if (spawnGround) return sf::Vector2f(spawnX, spawnGround->position.y);
+	if (spawnGround) {
+		const sf::Vector2f spawn(spawnX, spawnGround->position.y);
+		// Replay the authored layout to the right, even after a mirrored run.
+		if (restartLayout) {
+			chunks.emplace_back(*restartLayout, nextChunkX);
+			chunks.back().placeFossils(art);
+			nextChunkX = chunks.back().getRight();
+		}
+		return spawn;
+	}
 	return std::nullopt;
 }
 
 void Level::startRun(const sf::FloatRect& view)
 {
+	const bool hadPreviewChunks = repeatStartingChunk;
 	repeatStartingChunk = false;
 	// Replace only unseen preview terrain; keep the visible ground continuous.
-	while (chunks.size() > 1 &&
+	while (hadPreviewChunks && chunks.size() > 1 &&
 	       chunks.back().getRight() - chunks.back().getWidth() > view.position.x + view.size.x + 4.f) {
 		nextChunkX = chunks.back().getRight() - chunks.back().getWidth();
 		chunks.pop_back();

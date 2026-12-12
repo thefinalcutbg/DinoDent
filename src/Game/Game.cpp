@@ -9,7 +9,7 @@ namespace
 
 Game::Game() : level(art)
 {
-	const auto spawn = level.restart(player.getBounds().size.x);
+	const auto spawn = level.restart(player.getBounds().size);
 
 	if (spawn) {
 		player.spawn(*spawn);
@@ -19,6 +19,9 @@ Game::Game() : level(art)
 
 void Game::restart()
 {
+	const auto bounds = player.getBounds();
+	const auto spawn = level.restart(bounds.size, dead
+	    ? std::optional<float>(bounds.position.x + bounds.size.x / 2.f) : std::nullopt);
 	cameraLeft = 0.f;
 	cameraTop = 0.f;
 	cameraVelocity = 0.f;
@@ -29,10 +32,10 @@ void Game::restart()
 	runSpeed = startingRunSpeed;
 	runningLeft = false;
 	score = 0;
-	const auto spawn = level.restart(player.getBounds().size.x);
 	if (spawn) {
 		player.spawn(*spawn);
 		cameraLeft = spawn->x - viewWidth / 2.f;
+		cameraTop = std::min(spawn->y - bounds.size.y / 2.f - 150.f, Level::BottomY - 600.f);
 	}
 
 	if (runStarted) level.startRun(getViewBounds());
@@ -58,7 +61,7 @@ void Game::setViewWidth(float width)
 
 	level.ensureView(getViewBounds(), runningLeft);
 }
-
+#include <QDebug>
 void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 {
 	if (jumpKey || jumpPressed) isPaused = false;
@@ -80,6 +83,7 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 
 	if (runStarted && !player.hasPterodactyl() && runSpeed < 700) {
 		runSpeed += 7.f * elapsedSeconds;
+		qDebug() << "Run speed: " << runSpeed << " seconds elapsed: " << elapsedSeconds;
 	}
 
 	player.update(elapsedSeconds, jumpKey, runSpeed, jumpPressed);
@@ -116,6 +120,13 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 			player.enableDoubleJump();
 			break;
 		case TileType::PTERODACTYL:
+			if (player.hasPterodactyl()) break;
+			// Follow the bird toward its chunk's original exit, even on a return trip.
+			if (runningLeft != pickup.runningLeft) {
+				runningLeft = pickup.runningLeft;
+				player.reverseDirection();
+				cameraTurning = true;
+			}
 			player.enablePterodactyl(pickup.chunkLeft, pickup.chunkRight);
 			break;
 		default:

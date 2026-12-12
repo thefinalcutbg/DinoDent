@@ -52,7 +52,14 @@ void Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPr
 		}
 	}
 	for (auto& bird : departingPterodactyls) {
-		bird.position += sf::Vector2f(bird.direction * (speed + 160.f), -260.f) * elapsedSeconds;
+		if (bird.dead) {
+			bird.fallSpeed += gravity * elapsedSeconds;
+			bird.position.y += bird.fallSpeed * elapsedSeconds;
+		}
+		else {
+			bird.position += sf::Vector2f(bird.direction * (speed + 160.f), -260.f) * elapsedSeconds;
+			bird.animation = pterodactylAnimation;
+		}
 		bird.remaining -= elapsedSeconds;
 	}
 	std::erase_if(departingPterodactyls, [](const auto& bird) { return bird.remaining <= 0.f; });
@@ -132,10 +139,16 @@ void Player::enablePterodactyl(float chunkLeft, float chunkRight)
 	grounded = false;
 }
 
-void Player::releasePterodactyl()
+float Player::flapTime() const
+{
+	return pterodactylFlapRemaining > 0.f ? 0.5f - pterodactylFlapRemaining : 2.f / 12.f;
+}
+
+void Player::releasePterodactyl(bool dead)
 {
 	if (!pterodactylActive) return;
-	departingPterodactyls.push_back({ { x, y - 42.f }, facingLeft ? -1.f : 1.f });
+	departingPterodactyls.push_back({ { x, y - 42.f }, facingLeft ? -1.f : 1.f,
+	                                 dead, dead ? flapTime() : pterodactylAnimation });
 	pterodactylActive = false;
 }
 
@@ -147,7 +160,9 @@ sf::FloatRect Player::getPterodactylBounds() const
 
 void Player::applyPterodactylCollision(const Collision::Result& collision)
 {
-	if (collision.blockedX || collision.blockedY || collision.grounded) releasePterodactyl();
+	const bool hitCeiling = collision.blockedY && !collision.grounded;
+	if (collision.blockedX || hitCeiling) releasePterodactyl(true);
+	else if (collision.grounded) releasePterodactyl();
 }
 
 void Player::reverseDirection()
@@ -196,8 +211,8 @@ void Player::applyCollision(const Collision::Result& collision)
 	if (collision.blockedX) velocityX = 0.f;
 	if (collision.blockedY || collision.grounded) velocityY = 0.f;
 	grounded = collision.grounded;
+	applyPterodactylCollision(collision);
 	if (pterodactylActive && (x <= flightChunkLeft || x >= flightChunkRight)) releasePterodactyl();
-	if (collision.blockedX || collision.blockedY || grounded) releasePterodactyl();
 	if (grounded) {
 		doubleJumpEnabled = false;
 		wingFlapRemaining = 0.f;
@@ -243,10 +258,8 @@ void Player::draw(sf::RenderTarget& target, const GameArt& art) const
 	if (wingsVisible) art.drawDinosaurWing(target, wingFrame, shoulder, direction < 0.f, false);
 	if (pterodactylActive) {
 		// Each upward impulse starts a downstroke; glide between player-triggered flaps.
-		const float flapTime = pterodactylFlapRemaining > 0.f
-		    ? 0.5f - pterodactylFlapRemaining : 2.f / 12.f;
-		art.drawPterodactyl(target, { x, y - 42.f }, facingLeft, flapTime);
+		art.drawPterodactyl(target, { x, y - 42.f }, facingLeft, flapTime());
 	}
 	for (const auto& bird : departingPterodactyls)
-		art.drawPterodactyl(target, bird.position, bird.direction < 0.f, pterodactylAnimation);
+		art.drawPterodactyl(target, bird.position, bird.direction < 0.f, bird.animation, 1.f, bird.dead);
 }

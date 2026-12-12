@@ -57,11 +57,11 @@ void Game::setViewWidth(float width)
 	if (!runStarted && !dead && width != previousWidth) {
 		const auto bounds = player.getBounds();
 		cameraLeft = bounds.position.x + bounds.size.x / 2.f - viewWidth / 2.f;
-	}
+    }
 
 	level.ensureView(getViewBounds(), runningLeft);
 }
-#include <QDebug>
+
 void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 {
 	if (jumpKey || jumpPressed) isPaused = false;
@@ -83,7 +83,6 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 
 	if (runStarted && !player.hasPterodactyl() && runSpeed < 700) {
 		runSpeed += 7.f * elapsedSeconds;
-		qDebug() << "Run speed: " << runSpeed << " seconds elapsed: " << elapsedSeconds;
 	}
 
 	player.update(elapsedSeconds, jumpKey, runSpeed, jumpPressed);

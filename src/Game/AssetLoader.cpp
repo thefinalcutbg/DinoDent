@@ -135,3 +135,9 @@ const std::vector<std::string>& AssetLoader::getChunks()
 	}
 	return chunks;
 }
+
+void AssetLoader::cleanup()
+{
+    images.clear();
+    chunks.clear();
+}

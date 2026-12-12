@@ -47,7 +47,7 @@ GameWidget::~GameWidget()
 
     renderWindow->removeEventFilter(this);
     container->removeEventFilter(this);
-
+    AssetLoader::cleanup();
     surface.close();
 }
 

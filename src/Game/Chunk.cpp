@@ -1,4 +1,5 @@
 #include "Chunk.h"
+#include "AssetLoader.h"
 #include "GameArt.h"
 
 #include <algorithm>
@@ -15,39 +16,36 @@ namespace
 		const float inset = (cellSize - size) / 2.f;
 		return { cellPosition + sf::Vector2f(inset, inset), { size, size } };
 	}
+
+	std::vector<std::string> parseRows(const std::string& layout, bool mirrored)
+	{
+		std::istringstream text(layout);
+		std::vector<std::string> rows;
+		std::size_t columns = 0;
+		std::string line;
+		while (std::getline(text, line)) {
+			if (line.empty()) continue;
+			if (line.back() == '\r') line.pop_back();
+			columns = std::max(columns, line.size());
+			rows.push_back(line);
+		}
+		for (auto& row : rows) {
+			row.resize(columns, '.');
+			if (mirrored) std::reverse(row.begin(), row.end());
+		}
+		return rows;
+	}
 }
 
-Chunk::Chunk(const std::string& layout, float edgeX, bool mirrored)
-	: originalLayout(layout), startX(edgeX), runningLeft(mirrored)
+Chunk::Chunk(int index, float edgeX, bool mirrored)
+	: rows(parseRows(index == StartingIndex ? AssetLoader::getStartingChunk() : AssetLoader::getChunks().at(index), mirrored)),
+	  layoutIndex(index),
+	  width(rows.empty() ? 0.f : rows.front().size() * tileSize),
+	  height(rows.size() * tileSize),
+	  left(mirrored ? edgeX - width : edgeX),
+	  right(mirrored ? edgeX : edgeX + width),
+	  runningLeft(mirrored)
 {
-	std::istringstream text(layout);
-
-
-	std::string line;
-
-	while (std::getline(text, line)) {
-
-		if (line.empty()) continue;
-
-		if (line.back() == '\r') line.pop_back(); //windows line ending
-
-		m_width = std::max(m_width, line.size()*tileSize);
-
-		rows.push_back(line);
-	}
-
-	for(auto& row : rows) {
-
-		const auto columns = m_width / tileSize;
-
-		row.resize(columns, '.'); //resizing to the same width
-
-		if(mirrored){
-			std::reverse(row.begin(), row.end());
-		}
-	}
-
-	if (mirrored) startX -= m_width;
 }
 
 char Chunk::tileAt(int row, int column) const
@@ -60,20 +58,19 @@ std::vector<Chunk::Pickup> Chunk::collect(const sf::FloatRect& playerBounds, con
 {
 	std::vector<Pickup> result;
 
-	float height = rows.size() * tileSize;
-	float topY = BottomY - height;
+	const float topY = BottomY - height;
 
 	// Large birds extend beyond their authored cell; include neighboring cells.
 	const sf::FloatRect searchBounds{ playerBounds.position - sf::Vector2f(44.f, 44.f),
 	                                  playerBounds.size + sf::Vector2f(88.f, 88.f) };
-	auto overlap = searchBounds.findIntersection({ { startX, topY }, { m_width, height } });
+	auto overlap = searchBounds.findIntersection({ { left, topY }, { width, height } });
 
 	if (!overlap) return result;
 
 	int rowStart = std::floor((overlap->position.y - topY) / tileSize);
 	int rowEnd = std::ceil((overlap->position.y + overlap->size.y - topY) / tileSize);
-	int columnStart = std::floor((overlap->position.x - startX) / tileSize);
-	int columnEnd = std::ceil((overlap->position.x + overlap->size.x - startX) / tileSize);
+	int columnStart = std::floor((overlap->position.x - left) / tileSize);
+	int columnEnd = std::ceil((overlap->position.x + overlap->size.x - left) / tileSize);
 
 	int firstRow = std::max(0, rowStart);
 	int endRow = std::min(static_cast<int>(rows.size()), rowEnd);
@@ -90,12 +87,12 @@ std::vector<Chunk::Pickup> Chunk::collect(const sf::FloatRect& playerBounds, con
 			case 'p': type = TileType::PTERODACTYL; break;
 			default: continue;
 			}
-			const sf::Vector2f cellPosition{ startX + column * tileSize, topY + row * tileSize };
+			const sf::Vector2f cellPosition{ left + column * tileSize, topY + row * tileSize };
 			const sf::FloatRect hitbox = type == TileType::PTERODACTYL
 			    ? collectibleBounds(type, cellPosition, tileSize)
 			    : sf::FloatRect(cellPosition, { tileSize, tileSize });
 			if (!playerBounds.findIntersection(hitbox)) continue;
-			result.push_back({ type, cellPosition, startX, startX + m_width, runningLeft });
+			result.push_back({ type, cellPosition, left, right, runningLeft });
 			if (type != TileType::PTERODACTYL) pickupEffects.emplace_back(art, type,
 			    collectibleBounds(type, result.back().position, tileSize), random);
 			rows[row][column] = '.';
@@ -116,7 +113,7 @@ int Chunk::terrainRunEnd(int row, int column) const
 
 sf::FloatRect Chunk::terrainBounds(int row, int first, int end) const
 {
-	return { { startX + first * tileSize, BottomY - (rows.size() - row) * tileSize },
+	return { { left + first * tileSize, BottomY - height + row * tileSize },
 	         { (end - first) * tileSize, rows[row][first] == '#' ? tileSize : 10.f } };
 }
 
@@ -128,7 +125,7 @@ void Chunk::updatePickupEffects(float seconds)
 }
 void Chunk::drawCollectibles(sf::RenderTarget& target, const GameArt& art) const
 {
-	float topY = BottomY - rows.size() * tileSize;
+	const float topY = BottomY - height;
 
 	for (std::size_t row = 0; row < rows.size(); ++row)
 		for (auto column = rows[row].find_first_of("trjp"); column != std::string::npos;
@@ -144,7 +141,7 @@ void Chunk::drawCollectibles(sf::RenderTarget& target, const GameArt& art) const
 			default: continue;
 			}
 
-			const auto bounds = collectibleBounds(type, { startX + column * tileSize, topY + row * tileSize }, tileSize);
+			const auto bounds = collectibleBounds(type, { left + column * tileSize, topY + row * tileSize }, tileSize);
 			if (type == TileType::PTERODACTYL)
 				art.drawPterodactyl(target, bounds.position + bounds.size / 2.f, runningLeft, collectibleAnimation);
 			else art.drawCollectible(target, type, bounds, collectibleAnimation);
@@ -186,7 +183,7 @@ std::vector<sf::FloatRect> Chunk::getGroundTops() const
 std::vector<sf::FloatRect> Chunk::getGroundBottoms() const
 {
 	std::vector<sf::FloatRect> result;
-	const float topY = BottomY - rows.size() * tileSize;
+	const float topY = BottomY - height;
 	for (int row = 0; row + 1 < rows.size(); ++row)
 		for (int column = 0; column < rows[row].size();) {
 			if (rows[row][column] != '#' || tileAt(row + 1, column) == '#') {
@@ -195,7 +192,7 @@ std::vector<sf::FloatRect> Chunk::getGroundBottoms() const
 			}
 			const int first = column;
 			while (column < rows[row].size() && rows[row][column] == '#' && tileAt(row + 1, column) != '#') ++column;
-			result.push_back({ { startX + first * tileSize, topY + (row + 1) * tileSize },
+			result.push_back({ { left + first * tileSize, topY + (row + 1) * tileSize },
 			                   { (column - first) * tileSize, 0.f } });
 		}
 	return result;
@@ -252,11 +249,6 @@ void Chunk::drawGrass(sf::RenderTarget& target, const GameArt& art,
 			}
 			column = rows[row].find_first_of("#=", end);
 		}
-}
-
-float Chunk::getWidth() const
-{
-	return m_width;
 }
 
 void Chunk::placeFossils(const GameArt& art)

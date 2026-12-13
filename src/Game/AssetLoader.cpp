@@ -7,8 +7,7 @@
 bool useQrcAssets = true;	
 
 std::vector<sf::Texture> images;
-
-std::vector<std::string> chunks;
+static std::vector<std::string> chunks;
 
 using namespace AssetLoader;
 
@@ -106,6 +105,9 @@ void initialize()
 				 sf::Vector2i(birdCell)});
 		}
 	}
+
+	//chunks
+
 	const QDir directory(root.filePath("chunks"));
 
 	const auto names = directory.entryList({ "*.txt" }, QDir::Files, QDir::Name);
@@ -130,8 +132,19 @@ const sf::Texture& AssetLoader::image(IMAGE_ID id)
 
 const std::vector<std::string>& AssetLoader::getChunks()
 {
-	if (chunks.empty()) {
-		initialize();
-	}
+	if (chunks.empty()) initialize();
 	return chunks;
+}
+
+const std::string& AssetLoader::getStartingChunk()
+{
+	static const std::string opening =
+		".............................\n"
+		".............................\n"
+		".............................\n"
+		".............................\n"
+		"#############################\n"
+		"#############################\n";
+
+	return opening;
 }

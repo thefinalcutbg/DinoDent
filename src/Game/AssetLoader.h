@@ -36,6 +36,7 @@ namespace AssetLoader
 	const sf::Texture& image(IMAGE_ID id);
 
 	const std::vector<std::string>& getChunks();
+	const std::string& getStartingChunk();
 
 	static constexpr sf::Vector2u dinosaurFrameSize{ 279u, 200u };
 

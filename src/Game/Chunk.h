@@ -12,11 +12,23 @@ class GameArt;
 
 class Chunk
 {
+	std::vector<std::string> rows;
+
 public:
 	static constexpr float tileSize = 50.f;
 	static constexpr float BottomY = 600.f;
 
-	explicit Chunk(const std::string& layout, float edgeX = 0.f, bool mirrored = false);
+	static constexpr int StartingIndex = -1;
+
+	int layoutIndex;
+	float width;
+	float height;
+	float left;
+	float right;
+	bool passed = false;
+	bool retry = false;
+
+	explicit Chunk(int index = StartingIndex, float edgeX = 0.f, bool mirrored = false);
 
 	void drawTerrain(sf::RenderTarget& target, const GameArt& art) const;
 	void placeFossils(const GameArt& art);
@@ -24,7 +36,6 @@ public:
 	               std::span<const sf::FloatRect> groundTops = {}, std::span<const sf::FloatRect> groundBottoms = {}) const;
 
 	const std::vector<std::string>& getRows() const { return rows; }
-	const std::string& getOriginalLayout() const { return originalLayout; }
 	bool isRunningLeft() const { return runningLeft; }
 
 	struct Pickup
@@ -42,12 +53,8 @@ public:
 	std::vector<Collider> getColliders() const;
 	std::vector<sf::FloatRect> getGroundTops() const;
 	std::vector<sf::FloatRect> getGroundBottoms() const;
-	float getWidth() const;
-	float getRight() const { return startX + m_width; }
 
 private:
-	std::string originalLayout;
-	std::vector<std::string> rows;
 	std::vector<PickupEffect> pickupEffects;
 	float collectibleAnimation = 0.f;
 	char tileAt(int row, int column) const;
@@ -59,7 +66,5 @@ private:
 		unsigned int variant;
 	};
 	std::vector<Fossil> fossils;
-	float m_width = 0.f;
-	float startX = 0.f;
 	bool runningLeft = false;
 };

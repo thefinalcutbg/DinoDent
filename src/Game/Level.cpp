@@ -2,191 +2,128 @@
 #include "AssetLoader.h"
 #include "GameArt.h"
 
-#include <algorithm>
-#include <cmath>
-#include <limits>
-
-namespace
+Level::Level(const GameArt& art)
+	: art(art),
+	  leftChunk(Chunk::StartingIndex, currentChunk.left),
+	  rightChunk(Chunk::StartingIndex, currentChunk.right),
+	  spawnPosition{ currentChunk.width / 2.f, BottomY - 2.f * Chunk::tileSize }
 {
-	constexpr char startingChunk[] = "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "................................................\n"
-	                                 "################################################\n"
-	                                 "################################################\n";
+	for (auto* chunk : { &leftChunk, &currentChunk, &rightChunk })
+		chunk->placeFossils(art);
 }
 
-Level::Level(const GameArt& art) : art(art), chunkLayouts(AssetLoader::getChunks()) {}
-
-std::optional<sf::Vector2f> Level::restart(sf::Vector2f playerSize, std::optional<float> deathX)
+void Level::markAsPassed(int index, bool left)
 {
-	const float playerWidth = playerSize.x;
-	std::optional<std::string> restartLayout;
-	if (deathX && !chunks.empty()) {
-		// Use horizontal position even when the player has fallen below the chunk.
-		const Chunk* deathChunk = nullptr;
-		float nearest = std::numeric_limits<float>::max();
-		for (const auto& chunk : chunks) {
-			const float left = chunk.getRight() - chunk.getWidth();
-			const float distance = std::abs(*deathX - std::clamp(*deathX, left, chunk.getRight()));
-			if (!deathChunk || distance < nearest) {
-				deathChunk = &chunk;
-				nearest = distance;
-			}
-			if (*deathX >= left && *deathX < chunk.getRight()) {
-				deathChunk = &chunk;
-				break;
-			}
-		}
-		restartLayout = deathChunk->getOriginalLayout();
-	}
-	chunks.clear();
-	repeatStartingChunk = !restartLayout;
-	rightRotation = { std::vector<std::size_t>(chunkLayouts.size()), 0 };
-	leftRotation = { std::vector<std::size_t>(chunkLayouts.size()), 0 };
-	if (restartLayout) {
-		const auto layout = std::find(chunkLayouts.begin(), chunkLayouts.end(), *restartLayout);
-		if (layout != chunkLayouts.end()) {
-			const auto index = static_cast<std::size_t>(layout - chunkLayouts.begin());
-			// The restart already plays this layout, even if the player reverses later.
-			for (auto* rotation : { &rightRotation, &leftRotation }) {
-				rotation->firstInCycle = index;
-				rotation->lastUsed[index] = ++rotation->generatedCount;
-			}
-		}
-	}
-	previousChunkX = 0.f;
-	chunks.emplace_back(startingChunk);
-	chunks.back().placeFossils(art);
-	nextChunkX = chunks.back().getRight();
-
-	const auto tops = chunks.front().getGroundTops();
-	const float halfWidth = playerWidth / 2.f;
-	const sf::FloatRect* spawnGround = nullptr;
-	float spawnX = chunks.front().getRight() - chunks.front().getWidth() / 2.f;
-	for (const auto& top : tops) {
-		if (top.position.x <= spawnX - halfWidth && top.position.x + top.size.x >= spawnX + halfWidth &&
-		    (!spawnGround || top.position.y < spawnGround->position.y))
-			spawnGround = &top;
-	}
-	// If the middle has a hole, find another full-width foothold.
-	if (!spawnGround)
-		for (const auto& top : tops)
-			if (top.size.x >= halfWidth * 2.f) {
-				spawnGround = &top;
-				spawnX = top.position.x + top.size.x / 2.f;
-				break;
-			}
-	if (spawnGround) {
-		const sf::Vector2f spawn(spawnX, spawnGround->position.y);
-		// Replay the authored layout to the right, even after a mirrored run.
-		if (restartLayout) {
-			chunks.emplace_back(*restartLayout, nextChunkX);
-			chunks.back().placeFossils(art);
-			nextChunkX = chunks.back().getRight();
-		}
-		return spawn;
-	}
-	return std::nullopt;
+	auto& passed = left ? passedLeft : passedRight;
+	passed.insert(index);
+	if (passed.size() == AssetLoader::getChunks().size()) passed.clear();
 }
 
-void Level::startRun(const sf::FloatRect& view)
+void Level::restart()
 {
-	const bool hadPreviewChunks = repeatStartingChunk;
-	repeatStartingChunk = false;
-	// Replace only unseen preview terrain; keep the visible ground continuous.
-	while (hadPreviewChunks && chunks.size() > 1 &&
-	       chunks.back().getRight() - chunks.back().getWidth() > view.position.x + view.size.x + 4.f) {
-		nextChunkX = chunks.back().getRight() - chunks.back().getWidth();
-		chunks.pop_back();
+	const int retryChunkIndex = currentChunk.layoutIndex;
+	failedRetries = currentChunk.retry ? failedRetries + 1 : 0;
+	inIntro = false;
+	passedLeft.clear();
+	passedRight.clear();
+	currentChunk = Chunk();
+	currentChunk.placeFossils(art);
+
+	if (retryChunkIndex >= 0 && failedRetries <= 2) {
+		rightChunk = Chunk(retryChunkIndex, currentChunk.right);
+		rightChunk.retry = true;
+		rightChunk.placeFossils(art);
 	}
-	ensureView(view, false);
+	else {
+		if (retryChunkIndex >= 0) markAsPassed(retryChunkIndex, false);
+		rightChunk = generateNeighbor(false);
+		failedRetries = 0;
+	}
+
+	leftChunk = generateNeighbor(true);
+}
+
+void Level::endIntro(const sf::FloatRect& view)
+{
+	if (!inIntro) return;
+	inIntro = false;
+	// Keep any opening terrain the player can already see.
+	if (leftChunk.right + 4.f < view.position.x) leftChunk = generateNeighbor(true);
+	if (rightChunk.left > view.position.x + view.size.x + 4.f) rightChunk = generateNeighbor(false);
 }
 
 void Level::update(float seconds)
 {
-	for (auto& chunk : chunks) chunk.updatePickupEffects(seconds);
+	for (auto* chunk : { &leftChunk, &currentChunk, &rightChunk })
+		chunk->updatePickupEffects(seconds);
 }
 
-void Level::updateView(const sf::FloatRect& view, bool runningLeft, bool cameraMovingLeft)
+void Level::trackPlayer(float playerX)
 {
-	const float cameraLeft = view.position.x;
-	const float viewWidth = view.size.x;
-	// Remove terrain as soon as it leaves the trailing screen edge, including
-	// the grass overhang. During a turn, wait for the camera to match the new
-	// running direction so cleanup cannot remove terrain we are turning toward.
-	while (!runningLeft && !cameraMovingLeft && !chunks.empty() && chunks.front().getRight() + 4.f < cameraLeft) {
-		previousChunkX = chunks.front().getRight();
-		chunks.pop_front();
-	}
-	while (runningLeft && cameraMovingLeft && !chunks.empty() &&
-	       chunks.back().getRight() - chunks.back().getWidth() - 4.f > cameraLeft + viewWidth) {
-		// Resume forward generation at the newly exposed boundary on the next turn.
-		nextChunkX = chunks.back().getRight() - chunks.back().getWidth();
-		chunks.pop_back();
-	}
-	ensureView(view, runningLeft);
-}
-
-void Level::ensureView(const sf::FloatRect& view, bool runningLeft)
-{
-	auto& rotation = runningLeft ? leftRotation : rightRotation;
-	const float cameraLeft = view.position.x;
-	const float viewWidth = view.size.x;
-	// Prepare terrain beyond the leading screen edge in either direction.
-	while (runningLeft ? previousChunkX > cameraLeft - 800.f
-	                                        : nextChunkX < cameraLeft + viewWidth + 800.f) {
-		const bool fallback = repeatStartingChunk || chunkLayouts.empty();
-		std::size_t index = 0;
-		if (!fallback) {
-			// Start a fresh random cycle once every layout has been used.
-			if (std::all_of(rotation.lastUsed.begin(), rotation.lastUsed.end(),
-			                [&](std::size_t used) { return used > rotation.cycleStart; }))
-				rotation.cycleStart = rotation.generatedCount;
-			std::vector<std::size_t> candidates;
-			for (std::size_t i = 0; i < rotation.lastUsed.size(); ++i)
-				if (rotation.lastUsed[i] <= rotation.cycleStart &&
-				    // A different first layout guarantees a different cycle order.
-				    !(rotation.generatedCount == rotation.cycleStart && rotation.lastUsed.size() > 1 &&
-				      rotation.firstInCycle == i))
-					candidates.push_back(i);
-			index = candidates[std::uniform_int_distribution<std::size_t>(0, candidates.size() - 1)(randomEngine)];
-		}
-		const std::string& layout = fallback ? startingChunk : chunkLayouts[index];
-		
-		if (runningLeft) chunks.emplace_front(layout, previousChunkX, true);
-		else chunks.emplace_back(layout, nextChunkX);
-
-		auto& chunk = runningLeft ? chunks.front() : chunks.back();
-		if (chunk.getWidth() <= 0.f) {
-			if (runningLeft) chunks.pop_front();
-			else chunks.pop_back();
-			if (!fallback) {
-				chunkLayouts.erase(chunkLayouts.begin() + index);
-				rightRotation.lastUsed.erase(rightRotation.lastUsed.begin() + index);
-				leftRotation.lastUsed.erase(leftRotation.lastUsed.begin() + index);
-				for (auto* state : { &rightRotation, &leftRotation }) {
-					if (state->firstInCycle == index) state->firstInCycle.reset();
-					else if (state->firstInCycle && *state->firstInCycle > index) --*state->firstInCycle;
-				}
+	while (playerX < currentChunk.left || playerX >= currentChunk.right) {
+		const bool left = playerX < currentChunk.left;
+		if (currentChunk.layoutIndex >= 0 && !currentChunk.passed && currentChunk.isRunningLeft() == left) {
+			currentChunk.passed = true;
+			markAsPassed(currentChunk.layoutIndex, left);
+			if (currentChunk.retry) {
+				markAsPassed(currentChunk.layoutIndex, true);
+				currentChunk.retry = false;
 			}
-			continue;
 		}
-		chunk.placeFossils(art);
-		if (!fallback) {
-			if (rotation.generatedCount == rotation.cycleStart) rotation.firstInCycle = index;
-			rotation.lastUsed[index] = ++rotation.generatedCount;
+
+		if (left) {
+			rightChunk = currentChunk;
+			currentChunk = leftChunk;
+			leftChunk = generateNeighbor(true);
 		}
-		if (runningLeft) previousChunkX = chunk.getRight() - chunk.getWidth();
-		else nextChunkX = chunk.getRight();
+		else {
+			leftChunk = currentChunk;
+			currentChunk = rightChunk;
+			rightChunk = generateNeighbor(false);
+		}
+		if (currentChunk.layoutIndex >= 0 && !currentChunk.retry) failedRetries = 0;
 	}
+}
+
+Chunk Level::generateNeighbor(bool left)
+{
+	int index = Chunk::StartingIndex;
+
+	if (inIntro) {
+		Chunk chunk(index, currentChunk.right, false);
+		chunk.placeFossils(art);
+		return chunk;
+	}
+
+	// Reserve the current layout without recording a pass.
+	const auto& passed = left ? passedLeft : passedRight;
+	const bool reserveCurrent = !currentChunk.passed && (currentChunk.isRunningLeft() == left || currentChunk.retry);
+
+	const int count = static_cast<int>(AssetLoader::getChunks().size());
+	std::vector<int> candidates;
+	for (int i = 0; i < count; ++i) {
+		if (passed.contains(i) || (reserveCurrent && i == currentChunk.layoutIndex)) continue;
+		candidates.push_back(i);
+	}
+	if (!candidates.empty()) {
+		std::uniform_int_distribution<std::size_t> pick(0, candidates.size() - 1);
+		index = candidates[pick(randomEngine)];
+	}
+	else if (count > 0) {
+		// The current chunk finishes this cycle, so preview the next one.
+		index = std::uniform_int_distribution<int>(0, count - 1)(randomEngine);
+	}
+
+	Chunk chunk(index, left ? currentChunk.left : currentChunk.right, left);
+	chunk.placeFossils(art);
+	return chunk;
 }
 
 std::vector<Collider> Level::getColliders() const
 {
 	std::vector<Collider> result;
-	for (const auto& chunk : chunks) {
-		const auto colliders = chunk.getColliders();
+	for (const auto* chunk : { &leftChunk, &currentChunk, &rightChunk }) {
+		const auto colliders = chunk->getColliders();
 		result.insert(result.end(), colliders.begin(), colliders.end());
 	}
 	return result;
@@ -194,9 +131,10 @@ std::vector<Collider> Level::getColliders() const
 
 std::vector<Chunk::Pickup> Level::collect(const sf::FloatRect& playerBounds)
 {
+	trackPlayer(playerBounds.position.x + playerBounds.size.x / 2.f);
 	std::vector<Chunk::Pickup> result;
-	for (auto& chunk : chunks) {
-		const auto pickups = chunk.collect(playerBounds, art, randomEngine);
+	for (auto* chunk : { &leftChunk, &currentChunk, &rightChunk }) {
+		const auto pickups = chunk->collect(playerBounds, art, randomEngine);
 		result.insert(result.end(), pickups.begin(), pickups.end());
 	}
 	return result;
@@ -206,30 +144,30 @@ void Level::drawTerrain(sf::RenderTarget& target, const sf::FloatRect& view) con
 {
 	const float cameraLeft = view.position.x;
 	const float viewWidth = view.size.x;
-	for (const auto& chunk : chunks) {
-		if (chunk.getRight() >= cameraLeft && chunk.getRight() - chunk.getWidth() <= cameraLeft + viewWidth)
-			chunk.drawTerrain(target, art);
+	for (const auto* chunk : { &leftChunk, &currentChunk, &rightChunk }) {
+		if (chunk->right >= cameraLeft && chunk->left <= cameraLeft + viewWidth)
+			chunk->drawTerrain(target, art);
 	}
 
 	std::vector<sf::FloatRect> groundTops;
 	std::vector<sf::FloatRect> groundBottoms;
-	for (const auto& chunk : chunks) {
-		const auto tops = chunk.getGroundTops();
+	for (const auto* chunk : { &leftChunk, &currentChunk, &rightChunk }) {
+		const auto tops = chunk->getGroundTops();
 		groundTops.insert(groundTops.end(), tops.begin(), tops.end());
-		const auto bottoms = chunk.getGroundBottoms();
+		const auto bottoms = chunk->getGroundBottoms();
 		groundBottoms.insert(groundBottoms.end(), bottoms.begin(), bottoms.end());
 	}
 	// Grass last: neighboring soil must not cover the decorative end overhangs.
-	for (const auto& chunk : chunks) {
-		if (chunk.getRight() + 4.f >= cameraLeft && chunk.getRight() - chunk.getWidth() - 4.f <= cameraLeft + viewWidth)
-			chunk.drawGrass(target, art, groundTops, groundBottoms);
+	for (const auto* chunk : { &leftChunk, &currentChunk, &rightChunk }) {
+		if (chunk->right + 4.f >= cameraLeft && chunk->left - 4.f <= cameraLeft + viewWidth)
+			chunk->drawGrass(target, art, groundTops, groundBottoms);
 	}
 }
 
 void Level::drawCollectibles(sf::RenderTarget& target, const sf::FloatRect& view) const
 {
-	for (const auto& chunk : chunks)
-		if (chunk.getRight() + 44.f >= view.position.x &&
-		    chunk.getRight() - chunk.getWidth() - 44.f <= view.position.x + view.size.x)
-			chunk.drawCollectibles(target, art);
+	for (const auto* chunk : { &leftChunk, &currentChunk, &rightChunk })
+		if (chunk->right + 44.f >= view.position.x &&
+		    chunk->left - 44.f <= view.position.x + view.size.x)
+			chunk->drawCollectibles(target, art);
 }

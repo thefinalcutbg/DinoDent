@@ -9,42 +9,29 @@ namespace
 
 Game::Game() : level(art)
 {
-	const auto spawn = level.restart(player.getBounds().size);
-
-	if (spawn) {
-		player.spawn(*spawn);
-		cameraLeft = spawn->x - viewWidth / 2.f;
-	}
+	player.spawn(level.spawnPosition);
+	cameraLeft = level.spawnPosition.x - viewWidth / 2.f;
 }
 
 void Game::restart()
 {
-	const auto bounds = player.getBounds();
-	const auto spawn = level.restart(bounds.size, dead
-	    ? std::optional<float>(bounds.position.x + bounds.size.x / 2.f) : std::nullopt);
-	cameraLeft = 0.f;
+	if (!dead) return;
+	level.restart();
+	player.spawn(level.spawnPosition);
+	cameraLeft = level.spawnPosition.x - viewWidth / 2.f;
 	cameraTop = 0.f;
 	cameraVelocity = 0.f;
 	cameraTurning = false;
-	runStarted = dead;
 	dead = false;
 	isPaused = false;
 	runSpeed = startingRunSpeed;
 	runningLeft = false;
 	score = 0;
-	if (spawn) {
-		player.spawn(*spawn);
-		cameraLeft = spawn->x - viewWidth / 2.f;
-		cameraTop = std::min(spawn->y - bounds.size.y / 2.f - 150.f, Level::BottomY - 600.f);
-	}
-
-	if (runStarted) level.startRun(getViewBounds());
-	else level.ensureView(getViewBounds(), runningLeft);
 }
 
 void Game::pauseGame()	
 {
-	if (dead || !runStarted) return;
+	if (dead || isInIntro()) return;
 	isPaused = true;
 }
 
@@ -54,14 +41,12 @@ void Game::setViewWidth(float width)
 	const float previousWidth = viewWidth;
 	viewWidth = width;
 
-	if (!runStarted && !dead && width != previousWidth) {
+	if (isInIntro() && width != previousWidth) {
 		const auto bounds = player.getBounds();
 		cameraLeft = bounds.position.x + bounds.size.x / 2.f - viewWidth / 2.f;
 	}
-
-	level.ensureView(getViewBounds(), runningLeft);
 }
-#include <QDebug>
+
 void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 {
 	if (jumpKey || jumpPressed) isPaused = false;
@@ -73,17 +58,13 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 
 	if (dead) return;
 
-	if (!runStarted && (jumpKey || jumpPressed)) {
-		runStarted = true;
-		level.startRun(getViewBounds());
-	}
+	if (isInIntro() && (jumpKey || jumpPressed)) level.endIntro(getViewBounds());
 	const auto previousBounds = player.getBounds();
 	const auto previousBirdBounds = player.getPterodactylBounds();
 	const bool wasFlying = player.hasPterodactyl();
 
-	if (runStarted && !player.hasPterodactyl() && runSpeed < 700) {
+	if (!isInIntro() && !player.hasPterodactyl() && runSpeed < 700) {
 		runSpeed += 7.f * elapsedSeconds;
-		qDebug() << "Run speed: " << runSpeed << " seconds elapsed: " << elapsedSeconds;
 	}
 
 	player.update(elapsedSeconds, jumpKey, runSpeed, jumpPressed);
@@ -180,7 +161,6 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 	// screen height on both ascent and descent until the camera reaches bottom.
 	const float playerCenterY = position.position.y + position.size.y / 2.f;
 	cameraTop = std::min(playerCenterY - 150.f, Level::BottomY - 600.f);
-	level.updateView(getViewBounds(), runningLeft, cameraMovingLeft);
 }
 
 void Game::draw(sf::RenderTarget& target) const

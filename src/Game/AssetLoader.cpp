@@ -148,3 +148,9 @@ const std::string& AssetLoader::getStartingChunk()
 
 	return opening;
 }
+
+void AssetLoader::cleanup()
+{
+    images.clear();
+    chunks.clear();
+}

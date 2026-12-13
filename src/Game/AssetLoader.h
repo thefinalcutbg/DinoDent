@@ -40,4 +40,6 @@ namespace AssetLoader
 
 	static constexpr sf::Vector2u dinosaurFrameSize{ 279u, 200u };
 
+    void cleanup();
+
 };

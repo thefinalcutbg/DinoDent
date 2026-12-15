@@ -22,12 +22,12 @@ class Level
 	std::mt19937 randomEngine{ std::random_device{}() };
 
 	bool inIntro = true;
+	static constexpr int chunksBeforeHard = 5;
+	int chunksPassed = 0;
 
 	unsigned int failedRetries = 0;
 
 	Chunk generateNeighbor(bool left);
-	void markAsPassed(int index, bool left);
-	void trackPlayer(float playerX);
 
 public:
 	static constexpr float BottomY = Chunk::BottomY;

@@ -4,50 +4,29 @@
 #include <QDir>
 #include <QFile>
 
-bool useQrcAssets = true;	
-
-std::vector<sf::Texture> images;
-static std::vector<std::string> chunks;
-
 using namespace AssetLoader;
 
-void initialize()
+static std::vector<sf::Texture> loadTextures()
 {
-	const QDir root(useQrcAssets ? QStringLiteral(":/assets") : QStringLiteral("assets"));
+	const QDir textures(QStringLiteral(":/assets/textures"));
 
-	const QDir textures(root.filePath("textures"));
-
-	const auto loadFromFile = [&](const QString& name) -> sf::Texture
-	{
+	const auto readTexture = [&](const QString& name) {
 		QFile file(textures.filePath(name));
-
 		file.open(QIODevice::ReadOnly);
-
-		const auto bytes = file.readAll();
-
-		sf::Texture texture;
-
-		(void)texture.loadFromMemory(bytes.constData(), bytes.size());
-		
-		return texture;
+		return file.readAll();
 	};
 
-	const auto loadImageFromFile = [&](const QString& name) -> sf::Image
-	{
-		QFile file(textures.filePath(name));
-
-		file.open(QIODevice::ReadOnly);
-
-		const auto bytes = file.readAll();
-
-		sf::Image image;
-
-		(void)image.loadFromMemory(bytes.constData(), bytes.size());
-		
-		return image;
+	const auto loadFromFile = [&](const QString& name) {
+		const auto bytes = readTexture(name);
+		return sf::Texture(bytes.constData(), bytes.size());
 	};
 
-	images = std::vector<sf::Texture>(AssetLoader::IMAGE_COUNT);
+	const auto loadImageFromFile = [&](const QString& name) {
+		const auto bytes = readTexture(name);
+		return sf::Image(bytes.constData(), bytes.size());
+	};
+
+	std::vector<sf::Texture> images(IMAGE_COUNT);
 
 	images[BACKGROUND] = loadFromFile("background.png");
 	images[INTRO_KEYBOARD] = loadFromFile("intro-keyboard.png");
@@ -63,17 +42,17 @@ void initialize()
 	images[SOIL].setRepeated(true);
 	images[GRASS_MIDDLE].setRepeated(true);
 
-	//fossils
+	// Fossils
 
 	for (int i = FOSSIL_BEGIN; i <= FOSSIL_FINAL; i++)
 		images[i] = loadFromFile("fossil_" + QString::number(i - FOSSIL_BEGIN) + ".png");
 
-	//dino
+	// Dinosaur
 
 	const auto sheet = loadImageFromFile("dinosaur.png");
 
 	for (int i = 0; i <= DINOSAUR_IDLE_CLOSED - DINOSAUR_RUN_BEGIN; i++) {
-		(void)images[DINOSAUR_RUN_BEGIN + i].loadFromImage(sheet, false,
+		images[DINOSAUR_RUN_BEGIN + i] = sf::Texture(sheet, false,
 			{{(i % 6) * static_cast<int>(dinosaurFrameSize.x),
 			  (i / 6) * static_cast<int>(dinosaurFrameSize.y)},
 			 sf::Vector2i(dinosaurFrameSize)});
@@ -84,7 +63,7 @@ void initialize()
 	constexpr sf::Vector2u wingFrameSize{272u, 362u};
 
 	for (int i = 0; i < 4; i++) {
-		(void)images[DINOSAUR_WING_BEGIN + i].loadFromImage(sheet, false,
+		images[DINOSAUR_WING_BEGIN + i] = sf::Texture(sheet, false,
 			{{i * static_cast<int>(wingFrameSize.x), 800},
 			 sf::Vector2i(wingFrameSize)});
 	}
@@ -95,62 +74,60 @@ void initialize()
 
 	constexpr sf::Vector2u birdCell{512u, 512u};
 
-	if (birdSheet.getSize().x >= birdCell.x * 3 && 
-		birdSheet.getSize().y >= birdCell.y * 2)
-	{
-		for (int i = 0; i < 6; i++) {
-			(void)images[PTERODACTYL_BEGIN + i].loadFromImage(birdSheet, false,
-				{{(i % 3) * static_cast<int>(birdCell.x),
-				  (i / 3) * static_cast<int>(birdCell.y)},
-				 sf::Vector2i(birdCell)});
-		}
+	for (int i = 0; i < 6; i++) {
+		images[PTERODACTYL_BEGIN + i] = sf::Texture(birdSheet, false,
+			{{(i % 3) * static_cast<int>(birdCell.x),
+			  (i / 3) * static_cast<int>(birdCell.y)},
+			 sf::Vector2i(birdCell)});
 	}
-
-	//chunks
-
-	const QDir directory(root.filePath("chunks"));
-
-	const auto names = directory.entryList({ "*.txt" }, QDir::Files, QDir::Name);
-
-	for (const auto& name : names) {
-
-		QFile file(directory.filePath(name));
-
-		file.open(QIODevice::ReadOnly);
-
-		chunks.push_back(file.readAll().toStdString());
-	}
+	return images;
 }
 
 const sf::Texture& AssetLoader::image(IMAGE_ID id)
 {
-	if (images.empty()) {
-		initialize();
-	}
+	static const auto images = loadTextures();
 	return images[id];
+}
+
+static std::size_t firstHard;
+
+static std::vector<std::string> loadChunks()
+{
+	std::vector<std::string> chunks;
+	std::vector<std::string> hardChunks;
+
+	const QDir directory(QStringLiteral(":/assets/chunks"));
+
+	auto names = directory.entryList({ "*.txt" }, QDir::Files, QDir::Name);
+
+	for (const auto& name : names) {
+		QFile file(directory.filePath(name));
+		file.open(QIODevice::ReadOnly);
+		auto& destination = name.startsWith('h') ? hardChunks : chunks;
+		destination.push_back(file.readAll().toStdString());
+	}
+
+	firstHard = chunks.size();
+	chunks.insert(chunks.end(), hardChunks.begin(), hardChunks.end());
+	return chunks;
 }
 
 const std::vector<std::string>& AssetLoader::getChunks()
 {
-	if (chunks.empty()) initialize();
+	static const auto chunks = loadChunks();
 	return chunks;
 }
 
-const std::string& AssetLoader::getStartingChunk()
+std::size_t AssetLoader::hardChunksBegin()
 {
-	static const std::string opening =
-		".............................\n"
-		".............................\n"
-		".............................\n"
-		".............................\n"
-		"#############################\n"
-		"#############################\n";
-
-	return opening;
+	getChunks();
+	return firstHard;
 }
 
-void AssetLoader::cleanup()
-{
-    images.clear();
-    chunks.clear();
-}
+const std::string AssetLoader::startingChunk =
+	".............................\n"
+	".............................\n"
+	".............................\n"
+	".............................\n"
+	"#############################\n"
+	"#############################\n";

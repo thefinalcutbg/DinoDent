@@ -47,7 +47,7 @@ GameWidget::~GameWidget()
 
     renderWindow->removeEventFilter(this);
     container->removeEventFilter(this);
-    AssetLoader::cleanup();
+
     surface.close();
 }
 
@@ -169,7 +169,7 @@ void GameWidget::renderFrame()
     );
 
     game.setViewWidth(
-        600.f * static_cast<float>(pixels.x) / pixels.y
+        600.f * pixels.x / pixels.y
     );
 
     const bool wasDead = game.isDead();
@@ -190,7 +190,7 @@ void GameWidget::renderFrame()
 
     surface.display();
 
-    surface.setActive(false);
+    (void)surface.setActive(false);
 }
 
 bool GameWidget::eventFilter(QObject* watched, QEvent* event)
@@ -199,27 +199,10 @@ bool GameWidget::eventFilter(QObject* watched, QEvent* event)
 
         switch (event->type()) {
 
-        case QEvent::KeyPress: {
-
-            auto* keyEvent = static_cast<QKeyEvent*>(event);
-
-            if (keyEvent->isAutoRepeat())
-                return true;
-
-            if (setKey(keyEvent->key(), true))
-                return true;
-
-            break;
-        }
-
+        case QEvent::KeyPress:
         case QEvent::KeyRelease: {
-
             auto* keyEvent = static_cast<QKeyEvent*>(event);
-
-            if (keyEvent->isAutoRepeat())
-                return true;
-
-            if (setKey(keyEvent->key(), false))
+            if (keyEvent->isAutoRepeat() || setKey(keyEvent->key(), event->type() == QEvent::KeyPress))
                 return true;
 
             break;

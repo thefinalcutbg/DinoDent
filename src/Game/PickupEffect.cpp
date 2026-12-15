@@ -10,22 +10,16 @@ PickupEffect::PickupEffect(const GameArt& art, TileType type, sf::FloatRect boun
 {
 	const auto& image = art.getCollectibleImage(type);
 	const auto source = image.getSize();
-	sf::Vector2f size = bounds.size;
-	float scale = 1.f;
-	if (source.x && source.y) {
-		scale = std::min(size.x / source.x, size.y / source.y);
-		size = sf::Vector2f(source) * scale;
-	}
+	const float scale = std::min(bounds.size.x / source.x, bounds.size.y / source.y);
+	const auto size = sf::Vector2f(source) * scale;
 	const auto origin = bounds.position + (bounds.size - size) / 2.f;
 	std::uniform_real_distribution<float> angle(0.f, 2.f * std::numbers::pi_v<float>);
 	std::uniform_real_distribution<float> speed(65.f, 115.f);
 	std::uniform_real_distribution<float> lifetime(0.2f, 0.35f);
 	for (float y = 2.f; y < size.y; y += 4.f)
 		for (float x = 2.f; x < size.x; x += 4.f) {
-			const auto color = source.x && source.y
-			                       ? image.getPixel({ std::min(source.x - 1, static_cast<unsigned int>(x / scale)),
-			                                          std::min(source.y - 1, static_cast<unsigned int>(y / scale)) })
-			                       : sf::Color::Yellow;
+			const auto color = image.getPixel({ std::min(source.x - 1, static_cast<unsigned int>(x / scale)),
+			                                    std::min(source.y - 1, static_cast<unsigned int>(y / scale)) });
 			if (color.a < 128) continue;
 			const float direction = angle(random);
 			const float burstSpeed = speed(random);

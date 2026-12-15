@@ -188,18 +188,6 @@
         <file>tips.txt</file>
     </qresource>
     <qresource prefix="/assets">
-        <file>chunks/chunk_0.txt</file>
-        <file>chunks/chunk_1.txt</file>
-        <file>chunks/chunk_2.txt</file>
-        <file>chunks/chunk_3.txt</file>
-        <file>chunks/chunk_4.txt</file>
-        <file>chunks/chunk_5.txt</file>
-        <file>chunks/chunk_6.txt</file>
-        <file>chunks/chunk_7.txt</file>
-        <file>chunks/chunk_8.txt</file>
-        <file>chunks/chunk_9.txt</file>
-        <file>chunks/chunk_10.txt</file>
-        <file>chunks/chunk_11.txt</file>
         <file>textures/background.png</file>
         <file>textures/dinosaur.png</file>
         <file>textures/double-jump.png</file>
@@ -227,22 +215,34 @@
         <file>textures/reverse.png</file>
         <file>textures/soil.png</file>
         <file>textures/tooth.png</file>
-        <file>chunks/chunk_12.txt</file>
-        <file>chunks/chunk_13.txt</file>
-        <file>chunks/chunk_14.txt</file>
-        <file>chunks/chunk_15.txt</file>
-        <file>chunks/chunk_16.txt</file>
-        <file>chunks/chunk_17.txt</file>
         <file>textures/intro-keyboard.png</file>
         <file>textures/collected-teeth.png</file>
-        <file>chunks/chunk_18.txt</file>
-        <file>chunks/chunk_19.txt</file>
-        <file>chunks/chunk_20.txt</file>
         <file>textures/pterodactyl.png</file>
-        <file>chunks/chunk_21.txt</file>
-        <file>chunks/chunk_22.txt</file>
-        <file>chunks/chunk_23.txt</file>
-        <file>chunks/chunk_24.txt</file>
-        <file>chunks/chunk_25.txt</file>
+        <file>chunks/e0.txt</file>
+        <file>chunks/e1.txt</file>
+        <file>chunks/e2.txt</file>
+        <file>chunks/e3.txt</file>
+        <file>chunks/e4.txt</file>
+        <file>chunks/e5.txt</file>
+        <file>chunks/e6.txt</file>
+        <file>chunks/e7.txt</file>
+        <file>chunks/e8.txt</file>
+        <file>chunks/e9.txt</file>
+        <file>chunks/e10.txt</file>
+        <file>chunks/e11.txt</file>
+        <file>chunks/e12.txt</file>
+        <file>chunks/h1.txt</file>
+        <file>chunks/h2.txt</file>
+        <file>chunks/h3.txt</file>
+        <file>chunks/h4.txt</file>
+        <file>chunks/h5.txt</file>
+        <file>chunks/h6.txt</file>
+        <file>chunks/h7.txt</file>
+        <file>chunks/h8.txt</file>
+        <file>chunks/h9.txt</file>
+        <file>chunks/h10.txt</file>
+        <file>chunks/h11.txt</file>
+        <file>chunks/h12.txt</file>
+        <file>chunks/h13.txt</file>
     </qresource>
 </RCC>

@@ -3,11 +3,8 @@
 #include "Player.h"
 #include "Level.h"
 #include "GameArt.h"
-#include "AssetLoader.h"
 
 #include <SFML/Graphics/RenderTarget.hpp>
-
-struct KeyInput;
 
 class Game
 {
@@ -22,7 +19,6 @@ class Game
 	float viewWidth = 800.f;
 	float runSpeed = startingRunSpeed;
 	bool dead = false;
-	bool runningLeft = false;
 	unsigned int score = 0;
 	bool isPaused = false;
 
@@ -37,7 +33,7 @@ public:
 	bool isDead() const { return dead; }
 	bool isInIntro() const { return level.isInIntro() && !dead; }
 
-	bool isRunningLeft() const { return runningLeft; }
+	bool isRunningLeft() const { return player.isFacingLeft(); }
 	unsigned int getScore() const { return score; }
 	sf::FloatRect getPlayerBounds() const { return player.getBounds(); }
 	sf::FloatRect getViewBounds() const { return { { cameraLeft, cameraTop }, { viewWidth, 600.f } }; }

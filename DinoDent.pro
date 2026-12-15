@@ -91,6 +91,7 @@ HEADERS += \
     src/Game/Level.h \
     src/Game/PickupEffect.h \
     src/Game/Player.h \
+    Pterodactyl.h \
     src/Game/TileType.h \
     src/GlobalSettings.h \
     src/Model/Allergy.h \
@@ -499,6 +500,7 @@ SOURCES += \
     src/Game/Level.cpp \
     src/Game/PickupEffect.cpp \
     src/Game/Player.cpp \
+    Pterodactyl.cpp \
     src/GlobalSettings.cpp \
     src/Model/Allergy.cpp \
     src/Model/CalendarStructs.cpp \

@@ -3,7 +3,6 @@
 #include "PickupEffect.h"
 #include "Collision.h"
 
-#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <string>
 #include <vector>
@@ -37,11 +36,11 @@ public:
 
 	const std::vector<std::string>& getRows() const { return rows; }
 	bool isRunningLeft() const { return runningLeft; }
+	bool wouldPass(bool leftward) const { return layoutIndex >= 0 && !passed && runningLeft == leftward; }
 
 	struct Pickup
 	{
 		TileType type;
-		sf::Vector2f position; // Top-left of the collected tile in world coordinates.
 		float chunkLeft;
 		float chunkRight;
 		bool runningLeft;
@@ -60,6 +59,8 @@ private:
 	char tileAt(int row, int column) const;
 	int terrainRunEnd(int row, int column) const;
 	sf::FloatRect terrainBounds(int row, int first, int end) const;
+	struct TileRange { int firstRow, endRow, firstColumn, endColumn; };
+	TileRange tilesIn(const sf::FloatRect& bounds) const;
 	struct Fossil
 	{
 		sf::Vector2f center;

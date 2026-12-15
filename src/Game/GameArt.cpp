@@ -10,6 +10,7 @@
 
 namespace
 {
+    constexpr float fossilScale = 0.5f;
     constexpr std::array<AssetLoader::IMAGE_ID, 3> collectibleIds{
         AssetLoader::TOOTH, AssetLoader::REVERSE, AssetLoader::DOUBLE_JUMP
     };
@@ -33,22 +34,6 @@ namespace
         states.texture = &texture;
         target.draw(vertices.data(), vertices.size(), sf::PrimitiveType::Triangles, states);
     }
-
-    sf::IntRect visibleBounds(const sf::Image& image, sf::IntRect region)
-    {
-        int left = region.position.x + region.size.x, top = region.position.y + region.size.y;
-        int right = -1, bottom = -1;
-        for (int y = region.position.y; y < region.position.y + region.size.y; ++y)
-            for (int x = region.position.x; x < region.position.x + region.size.x; ++x)
-                if (image.getPixel({ static_cast<unsigned int>(x), static_cast<unsigned int>(y) }).a >= 128) {
-                    left = std::min(left, x);
-                    top = std::min(top, y);
-                    right = std::max(right, x);
-                    bottom = std::max(bottom, y);
-                }
-        if (right < left || bottom < top) return {};
-        return { { left, top }, { right - left + 1, bottom - top + 1 } };
-    }
 }
 
 GameArt::GameArt()
@@ -57,30 +42,33 @@ GameArt::GameArt()
     for (std::size_t id = AssetLoader::FOSSIL_BEGIN; id <= AssetLoader::FOSSIL_FINAL; ++id) {
         const auto imageId = static_cast<AssetLoader::IMAGE_ID>(id);
         const auto& texture = AssetLoader::image(imageId);
-        const auto size = texture.getSize();
-        if (!size.x || !size.y) continue;
+        const sf::Vector2i size(texture.getSize());
 
         const auto image = texture.copyToImage();
-        const auto bounds = visibleBounds(image, {{0, 0}, sf::Vector2i(size)});
-        if (bounds.size.x > 0 && bounds.size.y > 0)
-            fossils.push_back({imageId, bounds});
+        int left = size.x, top = size.y;
+        int right = -1, bottom = -1;
+        for (int y = 0; y < size.y; ++y)
+            for (int x = 0; x < size.x; ++x)
+                if (image.getPixel({ static_cast<unsigned int>(x), static_cast<unsigned int>(y) }).a >= 128) {
+                    left = std::min(left, x);
+                    top = std::min(top, y);
+                    right = std::max(right, x);
+                    bottom = std::max(bottom, y);
+                }
+        if (right >= left)
+            fossils.push_back({imageId, {{left, top}, {right - left + 1, bottom - top + 1}}});
     }
 
-    // Collision code still needs CPU-side pixel access. Read back once.
-    for (std::size_t i = 0; i < collectibleImages.size(); ++i) {
-        const auto& texture = AssetLoader::image(collectibleIds[i]);
-        const auto size = texture.getSize();
-        if (size.x && size.y)
-            collectibleImages[i] = texture.copyToImage();
-    }
+    // Pickup particles sample the sprite colors on the CPU.
+    for (std::size_t i = 0; i < collectibleImages.size(); ++i)
+        collectibleImages[i] = AssetLoader::image(collectibleIds[i]).copyToImage();
 }
 
 void GameArt::drawBackground(sf::RenderTarget& target) const
 {
     const auto& background = AssetLoader::image(AssetLoader::BACKGROUND);
     const auto size = background.getSize();
-    if (size.x == 0 || size.y == 0) return;
-    const auto view = target.getView();
+    const auto& view = target.getView();
     const float left = view.getCenter().x - view.getSize().x / 2.f;
     const float top = view.getCenter().y - view.getSize().y / 2.f;
     const float scale = view.getSize().y / size.y;
@@ -89,9 +77,7 @@ void GameArt::drawBackground(sf::RenderTarget& target) const
     // This joins mismatched image edges without reversing the scenery.
     const float overlap = width * 0.15f;
     const float stride = width - overlap;
-    constexpr float backgroundScrollFactor = 1.f; // 1 matches camera scrolling; lower values slow the background.
-    const float backgroundLeft = left * backgroundScrollFactor;
-    const float firstTile = left - backgroundLeft + std::floor(backgroundLeft / stride) * stride - stride;
+    const float firstTile = std::floor(left / stride) * stride - stride;
     sf::RenderStates states;
     states.texture = &background;
     for (float x = firstTile; x < left + view.getSize().x; x += stride) {
@@ -113,24 +99,19 @@ void GameArt::drawBackground(sf::RenderTarget& target) const
 
 }
 
-bool GameArt::drawSoil(sf::RenderTarget& target, const sf::FloatRect& bounds) const
+void GameArt::drawSoil(sf::RenderTarget& target, const sf::FloatRect& bounds) const
 {
     const auto& soil = AssetLoader::image(AssetLoader::SOIL);
-    if (soil.getSize().x == 0) return false;
     const float scale = 128.f / soil.getSize().x;
     drawRect(target, soil, bounds, bounds.position / scale, bounds.size / scale);
-    return true;
 }
 
-bool GameArt::drawGrass(sf::RenderTarget& target, const sf::FloatRect& bounds, bool leftCap, bool rightCap,
+void GameArt::drawGrass(sf::RenderTarget& target, const sf::FloatRect& bounds, bool leftCap, bool rightCap,
                         bool underside) const
 {
     const auto& left = AssetLoader::image(AssetLoader::GRASS_LEFT);
-    const auto& middle = AssetLoader::image(static_cast<AssetLoader::IMAGE_ID>(AssetLoader::GRASS_LEFT + 1));
-    const auto& right = AssetLoader::image(static_cast<AssetLoader::IMAGE_ID>(AssetLoader::GRASS_LEFT + 2));
-    if (!left.getSize().x || !left.getSize().y ||
-        !middle.getSize().x || !middle.getSize().y ||
-        !right.getSize().x || !right.getSize().y) return false;
+    const auto& middle = AssetLoader::image(AssetLoader::GRASS_MIDDLE);
+    const auto& right = AssetLoader::image(AssetLoader::GRASS_RIGHT);
     const float scale = 30.f / middle.getSize().y;
     const float height = underside ? -30.f : 30.f;
     const float y = bounds.position.y - height * 0.42f;
@@ -149,23 +130,19 @@ bool GameArt::drawGrass(sf::RenderTarget& target, const sf::FloatRect& bounds, b
         drawRect(target, right,
                  { { bounds.position.x + bounds.size.x - rightWidth, y }, { rightWidth + 4.f, height } }, {},
                  sf::Vector2f(right.getSize()));
-    return true;
 }
 
 sf::Vector2f GameArt::getFossilSize(unsigned int variant) const
 {
-    if (fossils.empty()) return {};
-    return sf::Vector2f(fossils[variant % fossils.size()].bounds.size) * 0.5f;
+    return sf::Vector2f(fossils[variant].bounds.size) * fossilScale;
 }
 
 void GameArt::drawFossil(sf::RenderTarget& target, unsigned int variant, sf::Vector2f position,
                          const sf::FloatRect& soilBounds) const
 {
-    if (fossils.empty()) return;
-    const auto& fossil = fossils[variant % fossils.size()];
+    const auto& fossil = fossils[variant];
     const auto& texture = AssetLoader::image(fossil.id);
-    constexpr float fossilScale = 0.5f;
-    const auto size = getFossilSize(variant);
+    const auto size = sf::Vector2f(fossil.bounds.size) * fossilScale;
     const sf::Vector2f topLeft = position - size / 2.f;
     const sf::FloatRect fullBounds{ topLeft, size };
     if (const auto visible = fullBounds.findIntersection(soilBounds))
@@ -178,7 +155,6 @@ void GameArt::drawIntroHelp(sf::RenderTarget& target, const sf::FloatRect& playe
 {
     const auto& introHelp = AssetLoader::image(AssetLoader::INTRO_KEYBOARD);
     const auto size = sf::Vector2f(introHelp.getSize());
-    if (size.x == 0.f) return;
     const float viewWidth = target.getView().getSize().x;
     const float width = std::min(420.f, viewWidth - 24.f);
     if (width <= 0.f) return;
@@ -195,18 +171,16 @@ void GameArt::drawIntroHelp(sf::RenderTarget& target, const sf::FloatRect& playe
 void GameArt::drawDeathSummary(sf::RenderTarget& target,
                                unsigned int teeth) const
 {
-    const auto view = target.getView();
-    const auto center = view.getCenter();
+    const auto& view = target.getView();
 
     const auto& collectedTeethTitle = AssetLoader::image(AssetLoader::COLLECTED_TEETH);
     const auto size = sf::Vector2f(collectedTeethTitle.getSize());
-    if (size.x == 0.f) return;
 
     const float width = std::min(560.f, view.getSize().x - 32.f);
     if (width <= 0.f) return;
 
     const float scale = width / size.x;
-    const auto position = center - size * scale / 2.f;
+    const auto position = view.getCenter() - size * scale / 2.f;
 
     sf::Sprite title(collectedTeethTitle);
     title.setPosition(position);
@@ -244,23 +218,11 @@ void GameArt::drawScore(sf::RenderTarget& target, unsigned int score, sf::Vector
     }
 }
 
-void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf::FloatRect& bounds, float animation) const
+void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf::FloatRect& bounds) const
 {
-    if (type == TileType::PTERODACTYL) {
-        drawPterodactyl(target, bounds.position + bounds.size / 2.f, false, animation);
-        return;
-    }
     const auto index = static_cast<std::size_t>(type) - 1;
-    if (index >= collectibleIds.size()) return;
     const auto& texture = AssetLoader::image(collectibleIds[index]);
     const auto size = sf::Vector2f(texture.getSize());
-    if (size.x == 0.f || size.y == 0.f) {
-        sf::RectangleShape fallback(bounds.size);
-        fallback.setPosition(bounds.position);
-        fallback.setFillColor(sf::Color::Yellow);
-        target.draw(fallback);
-        return;
-    }
     const float scale = std::min(bounds.size.x / size.x, bounds.size.y / size.y);
     sf::Sprite sprite(texture);
     sprite.setScale({ scale, scale });
@@ -269,25 +231,21 @@ void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf:
 }
 
 void GameArt::drawPterodactyl(sf::RenderTarget& target, sf::Vector2f center, bool left, float animation,
-                              float scale, bool upsideDown) const
+                              bool upsideDown) const
 {
     const int frame = static_cast<int>(std::fmod(std::max(0.f, animation) * 12.f, 6.f));
     const auto& texture = AssetLoader::image(static_cast<AssetLoader::IMAGE_ID>(AssetLoader::PTERODACTYL_BEGIN + frame));
-    const auto size = texture.getSize();
-    if (size.x == 0 || size.y == 0) return;
     sf::Sprite sprite(texture);
     // All six 512 x 512 cells share this attachment pivot.
     sprite.setOrigin({ 240.f, 310.f });
-    const float pixelScale = 0.19f * scale;
+    constexpr float pixelScale = 0.19f;
     sprite.setScale({ left ? -pixelScale : pixelScale, upsideDown ? -pixelScale : pixelScale });
     sprite.setPosition(center);
     target.draw(sprite);
 }
 void GameArt::drawDinosaurWing(sf::RenderTarget& target, unsigned int frame, sf::Vector2f shoulder, bool left, bool farWing) const
 {
-    if (frame >= 4) return;
     const auto& texture = AssetLoader::image(static_cast<AssetLoader::IMAGE_ID>(AssetLoader::DINOSAUR_WING_BEGIN + frame));
-    if (!texture.getSize().x) return;
     // Per-frame roots keep the shoulder fixed as the feather silhouettes change.
     constexpr std::array<sf::Vector2f, 4> roots{{ { 200.f, 175.f }, { 199.f, 175.f }, { 198.f, 175.f }, { 198.f, 175.f } }};
     sf::Sprite sprite(texture);
@@ -299,11 +257,9 @@ void GameArt::drawDinosaurWing(sf::RenderTarget& target, unsigned int frame, sf:
     target.draw(sprite);
 }
 
-bool GameArt::drawDinosaur(sf::RenderTarget& target, AssetLoader::IMAGE_ID frame, sf::Vector2f feet, bool left) const
+void GameArt::drawDinosaur(sf::RenderTarget& target, AssetLoader::IMAGE_ID frame, sf::Vector2f feet, bool left) const
 {
-    if (frame < AssetLoader::DINOSAUR_RUN_BEGIN || frame > AssetLoader::DINOSAUR_IDLE_CLOSED) return false;
     const auto& texture = AssetLoader::image(frame);
-    if (!texture.getSize().x) return false;
     const auto size = sf::Vector2f(AssetLoader::dinosaurFrameSize);
     sf::Sprite sprite(texture);
     // Every pose is padded to the same cell and bottom-aligned at its feet.
@@ -311,5 +267,4 @@ bool GameArt::drawDinosaur(sf::RenderTarget& target, AssetLoader::IMAGE_ID frame
     sprite.setPosition(feet);
     sprite.setScale({ left ? -dinosaurScale : dinosaurScale, dinosaurScale });
     target.draw(sprite);
-    return true;
 }

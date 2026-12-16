@@ -394,7 +394,7 @@ void GameWidget::submitScore()
     const auto score = game.getScore();
     game.leaderboard().showCurrentScore(score);
 
-    const QUrl url("http://127.0.0.1:8080");
+   const QUrl url("https://api.dinodent.bg");
 
 	auto d = User::doctor();
 

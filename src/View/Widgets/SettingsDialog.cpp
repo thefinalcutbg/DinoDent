@@ -901,6 +901,11 @@ bool SettingsDialog::allFieldsAreValid()
 	constexpr int fieldsSize = 15;
 
 	AbstractLineEdit* fields[fieldsSize] {
+		ui.lpkEdit,
+		ui.fNameEdit,
+		ui.mNameEdit,
+		ui.lNameEdit,
+		ui.phoneEdit,
 		ui.practiceNameEdit,
 		ui.activityAddressEdit,
 		ui.rziEdit,
@@ -909,11 +914,6 @@ bool SettingsDialog::allFieldsAreValid()
 		ui.bulstatEdit,
 		ui.ibanEdit,
 		ui.bicEdit,
-		ui.lpkEdit,
-		ui.fNameEdit,
-		ui.mNameEdit,
-		ui.lNameEdit,
-		ui.phoneEdit,
 		ui.contractEdit,
 		ui.practiceNameNhif
 	};
@@ -925,8 +925,8 @@ bool SettingsDialog::allFieldsAreValid()
 
 		if(!field->validateInput()) {
 
-			if (i < 8) ui.tabWidget->setCurrentWidget(ui.practiceSettings);
-			else if (i < 13) ui.tabWidget->setCurrentWidget(ui.doctorSettings);
+		    if (i < 5) ui.tabWidget->setCurrentWidget(ui.doctorSettings);
+			else if (i < 13) ui.tabWidget->setCurrentWidget(ui.practiceSettings);
 			else ui.tabWidget->setCurrentWidget(ui.nhifSettings);
 
 			field->set_focus();	

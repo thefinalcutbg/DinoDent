@@ -20,6 +20,8 @@
 #include "View/Widgets/notificationlistdialog.h"
 
 #include "Game/GameWidget.h"
+#include "Game/AssetLoader.h"
+#include "Game/PixelFont.h"
 
 #include "Model/User.h"
 #include "Model/User.h"
@@ -288,5 +290,11 @@ void DinoDent::openGame()
 
 DinoDent::~DinoDent()
 {
+    delete m_gameWidget;
+    m_gameWidget = nullptr;
+
+    PixelFont::cleanup();
+    AssetLoader::cleanup();
+
     Theme::cleanUpFusionStyle();
 }

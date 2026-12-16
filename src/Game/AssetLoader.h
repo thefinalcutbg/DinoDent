@@ -38,7 +38,7 @@ namespace AssetLoader
 	const std::vector<std::string>& getChunks();
 	std::size_t hardChunksBegin();
 	extern const std::string startingChunk;
-
+    void cleanup();
 	static constexpr sf::Vector2u dinosaurFrameSize{ 279u, 200u };
 
 };

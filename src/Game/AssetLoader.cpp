@@ -83,10 +83,14 @@ static std::vector<sf::Texture> loadTextures()
 	return images;
 }
 
+static std::vector<sf::Texture> images;
+
 const sf::Texture& AssetLoader::image(IMAGE_ID id)
 {
-	static const auto images = loadTextures();
-	return images[id];
+    if (images.empty())
+        images = loadTextures();
+
+    return images[id];
 }
 
 static std::size_t firstHard;
@@ -122,6 +126,11 @@ std::size_t AssetLoader::hardChunksBegin()
 {
 	getChunks();
 	return firstHard;
+}
+
+void AssetLoader::cleanup()
+{
+    images.clear();
 }
 
 const std::string AssetLoader::startingChunk =

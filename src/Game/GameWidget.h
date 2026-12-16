@@ -10,15 +10,22 @@
 
 #include <SFML/Graphics/RenderWindow.hpp>
 
+class QNetworkReply;
+
 class GameWidget : public QWidget
 {
     Q_OBJECT
 
     Game game;
 
+    void submitScore();
+    void readScoreReply(QNetworkReply* reply);
+
     bool jumpKey = false;
     bool jumpPressed = false;
     bool spaceDown = false;
+    bool upHeld = false;
+    bool downHeld = false;
 
     QWindow* renderWindow = nullptr;
     QWidget* container = nullptr;

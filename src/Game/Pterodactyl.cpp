@@ -3,6 +3,12 @@
 
 #include <algorithm>
 
+// Visual correction only. Keep the collision envelope unchanged.
+static sf::Vector2f gripOffset(bool left)
+{
+    return { left ? -3.f : 3.f, 7.f };
+}
+
 Pterodactyl::Pterodactyl(float left, float right) : chunkLeft(left), chunkRight(right)
 {
 	flap();
@@ -55,7 +61,7 @@ void Pterodactyl::applyCollision(const Collision::Result& collision, sf::Vector2
 	else return;
 
 	// Once detached, the bird moves independently of the dinosaur.
-	position = playerPosition + offset;
+	position = playerPosition + offset + gripOffset(left);
 	facingLeft = left;
 	animation = flapTime();
 }
@@ -63,7 +69,7 @@ void Pterodactyl::applyCollision(const Collision::Result& collision, sf::Vector2
 void Pterodactyl::draw(sf::RenderTarget& target, const GameArt& art, sf::Vector2f playerPosition, bool left) const
 {
 	if (isCarrying())
-		art.drawPterodactyl(target, playerPosition + offset, left, flapTime());
+		art.drawPterodactyl(target, playerPosition + offset + gripOffset(left), left, flapTime());
 	else
 		art.drawPterodactyl(target, position, facingLeft, animation, state == State::Falling);
 }

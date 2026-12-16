@@ -3,6 +3,7 @@
 #include "Player.h"
 #include "Level.h"
 #include "GameArt.h"
+#include "RankingOverlay.h"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -10,6 +11,7 @@ class Game
 {
 	static constexpr float startingRunSpeed = 400;
 	GameArt art;
+	RankingOverlay ranking;
 	Player player;
 	Level level;
 	float cameraLeft = 0.f;
@@ -25,6 +27,8 @@ class Game
 public:
 	Game();
 	void pauseGame();
+	RankingOverlay& leaderboard() { return ranking; }
+	void scrollRanking(float dt, int direction) { ranking.update(dt, direction); }
 	void restart();
 	void update(float elapsedSeconds, bool jumpKey, bool jumpPressed = false);
 	void draw(sf::RenderTarget& target) const;

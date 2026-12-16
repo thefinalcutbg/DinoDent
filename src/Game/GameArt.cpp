@@ -1,4 +1,5 @@
 #include "GameArt.h"
+#include "PixelFont.h"
 
 #include <SFML/Graphics/Image.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
@@ -197,25 +198,11 @@ void GameArt::drawDeathSummary(sf::RenderTarget& target,
 
 void GameArt::drawScore(sf::RenderTarget& target, unsigned int score, sf::Vector2f position, float scale) const
 {
-    // A small built-in pixel font keeps the HUD independent of system fonts.
-    constexpr const char* digits[] = { "111101101101111", "010110010010111", "111001111100111", "111001111001111",
-                                       "101101111001001", "111100111001111", "111100111101111", "111001001001001",
-                                       "111101111101111", "111101111001111" };
     drawCollectible(target, TileType::TOOTH, { position, { 30.f * scale, 30.f * scale } });
-    sf::RectangleShape pixel({ 4.f * scale, 4.f * scale });
-    float x = position.x + 40.f * scale;
-    for (char digit : std::to_string(score)) {
-        for (int pass = 0; pass < 2; ++pass)
-            for (int row = 0; row < 5; ++row)
-                for (int col = 0; col < 3; ++col)
-                    if (digits[digit - '0'][row * 3 + col] == '1') {
-                        const float offset = pass == 0 ? 2.f * scale : 0.f;
-                        pixel.setFillColor(pass == 0 ? sf::Color(30, 45, 65) : sf::Color::White);
-                        pixel.setPosition({ x + col * 4.f * scale + offset, position.y + (5.f + row * 4.f) * scale + offset });
-                        target.draw(pixel);
-                    }
-        x += 16.f * scale;
-    }
+    sf::VertexArray batch(sf::PrimitiveType::Triangles);
+    PixelFont::append(batch, PixelFont::number(score), position.x + 40.f * scale,
+                      position.y + 15.f * scale, 3.f * scale, sf::Color::White);
+    PixelFont::draw(target, batch);
 }
 
 void GameArt::drawCollectible(sf::RenderTarget& target, TileType type, const sf::FloatRect& bounds) const

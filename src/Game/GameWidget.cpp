@@ -1,11 +1,31 @@
-
+﻿
 #include "GameWidget.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QCoreApplication>
+
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QJsonArray>
 #include <QKeyEvent>
 #include <QVBoxLayout>
 #include <QGuiApplication>
 #include <QPlatformSurfaceEvent>
 #include <QDebug>
+
+#include "Network/NetworkManager.h"
+
+#include "Model/User.h"
+
+#if __has_include("Network/Calendar/Credentials.h")
+#include "Network/Calendar/Credentials.h"
+#else
+    namespace Credentials {
+        const char* HighScorePass = "";
+};
+#endif
+
 
 #include <SFML/Window/Event.hpp>
 
@@ -128,6 +148,12 @@ void GameWidget::renderFrame()
 
             switch (key->code) {
 
+            case sf::Keyboard::Key::Up:
+                setKey(Qt::Key_Up, true);
+                break;
+            case sf::Keyboard::Key::Down:
+                setKey(Qt::Key_Down, true);
+                break;
             case sf::Keyboard::Key::Space:
                 setKey(Qt::Key_Space, true);
                 break;
@@ -148,6 +174,10 @@ void GameWidget::renderFrame()
         if (const auto* key =
                 event->getIf<sf::Event::KeyReleased>()) {
 
+            if (key->code == sf::Keyboard::Key::Up)
+                setKey(Qt::Key_Up, false);
+            if (key->code == sf::Keyboard::Key::Down)
+                setKey(Qt::Key_Down, false);
             if (key->code == sf::Keyboard::Key::Space)
                 setKey(Qt::Key_Space, false);
         }
@@ -177,6 +207,11 @@ void GameWidget::renderFrame()
     game.update(seconds, jumpKey, jumpPressed);
 
     jumpPressed = false;
+
+    if (game.isDead()) {
+        if (!wasDead) submitScore();
+        game.scrollRanking(seconds, int(downHeld) - int(upHeld));
+    }
 
     if (!wasDead && game.isDead())
         jumpKey = false;
@@ -242,6 +277,18 @@ bool GameWidget::setKey(int key, bool pressed)
 {
     switch (key) {
 
+    case Qt::Key_Up:
+    case Qt::Key_Down: {
+        if (!game.isDead()) return false;
+        bool& held = key == Qt::Key_Up ? upHeld : downHeld;
+        if (held != pressed) {
+            held = pressed;
+            // Handle even taps that start and end between two frames.
+            game.scrollRanking(0.f, int(downHeld) - int(upHeld));
+        }
+        return true;
+    }
+
     case Qt::Key_Space:
 
         if (!pressed) {
@@ -258,6 +305,8 @@ bool GameWidget::setKey(int key, bool pressed)
         spaceDown = true;
 
         if (game.isDead()) {
+
+            upHeld = downHeld = false;
 
             game.restart();
 
@@ -304,6 +353,7 @@ void GameWidget::resetInput()
 {
     jumpKey = false;
     jumpPressed = false;
+    upHeld = downHeld = false;
     spaceDown = false;
 }
 
@@ -337,4 +387,72 @@ void GameWidget::focusOutEvent(QFocusEvent* event)
     resetInput();
 
     QWidget::focusOutEvent(event);
+}
+
+void GameWidget::submitScore()
+{
+    const auto score = game.getScore();
+    game.leaderboard().showCurrentScore(score);
+
+    const QUrl url("http://127.0.0.1:8080");
+
+	auto d = User::doctor();
+
+    const QString lpk = QString::fromStdString(d.LPK);
+	const QString firstName = QString::fromStdString(d.fname);
+    const QString lastName = QString::fromStdString(d.lname);    
+
+    const QByteArray body =
+        "{\"firstName\":\"" + firstName.toUtf8() +
+        "\",\"lastName\":\"" + lastName.toUtf8() +
+        "\",\"lpk\":\"" + lpk.toUtf8() +
+        "\",\"score\":" + QByteArray::number(score) + "}";
+
+    QNetworkRequest request(url.resolved(QUrl("/api/scores")));
+    request.setTransferTimeout(10000);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    request.setRawHeader("DinoDent-Key", Credentials::HighScorePass);
+    
+    const auto network = NetworkManager::getManager();
+
+    auto* reply = network->post(request, body);
+
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+
+     connect(reply, &QNetworkReply::finished, this, [this, reply] { readScoreReply(reply); });
+}
+
+void GameWidget::readScoreReply(QNetworkReply* reply)
+{
+    if (!game.isDead()) return;
+
+    if (reply->error() != QNetworkReply::NoError
+        || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
+        return;
+    }
+
+    auto result = QJsonDocument::fromJson(reply->readAll()).object();
+    auto list = result.value("rankings").toArray();
+    int rank = result.value("playerRank").toInt();
+    auto personalBest = result.value("personalBest");
+    
+    if (rank < 1 || rank > list.size() || !personalBest.isBool()) return;
+
+    std::vector<std::pair<std::u32string, int>> rows;
+
+    rows.reserve(list.size());
+
+    for (const auto& entry : list) {
+        const auto row = entry.toObject();
+        const auto firstName = row.value("firstName").toString();
+        const auto lastName = row.value("lastName").toString();
+        const auto points = row.value("score").toInteger(-1);
+        if (firstName.isEmpty() || lastName.isEmpty() || points < 0 || points > 4294967295LL) return;
+
+        // The API uses uint32 scores. Restore the unsigned value when drawing.
+        rows.emplace_back((firstName + " " + lastName).toUpper().toStdU32String(), static_cast<int>(points));
+    }
+
+    game.leaderboard().show(std::move(rows), rank - 1, personalBest.toBool());
 }

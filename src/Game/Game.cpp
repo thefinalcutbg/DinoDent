@@ -150,12 +150,12 @@ void Game::draw(sf::RenderTarget& target) const
 	// Collectibles and their particle bursts appear in front of the player.
 	level.drawCollectibles(target, getViewBounds());
 	target.setView(sf::View(sf::FloatRect({ 0.f, 0.f }, { viewWidth, 600.f })));
-	art.drawScore(target, score);
+	if (!dead) art.drawScore(target, score);
 	if (isInIntro()) {
 		auto playerOnScreen = player.getBounds();
 		playerOnScreen.position -= getViewBounds().position;
 		art.drawIntroHelp(target, playerOnScreen);
 	}
-	if (dead) art.drawDeathSummary(target, score);
+	if (dead) ranking.draw(target, viewWidth);
 	target.setView(previousView);
 }

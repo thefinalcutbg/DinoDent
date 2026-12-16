@@ -193,6 +193,11 @@ void DinoDent::setUserLabel(const std::string& doctorName, const std::string& pr
     title += " ";
     title += practiceName.c_str();
 
+    auto userPlaceholder = User::doctor().LPK == "000000000";
+
+    ui.mircButton->setHidden(userPlaceholder);
+    ui.gameButton->setHidden(userPlaceholder);
+
     setWindowTitle(title);
 }
 

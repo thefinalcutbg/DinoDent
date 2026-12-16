@@ -614,8 +614,10 @@
     <QtMoc Include="src\Game\GameWidget.h" />
     <ClInclude Include="src\Game\Level.h" />
     <ClInclude Include="src\Game\PickupEffect.h" />
+    <ClInclude Include="src\Game\PixelFont.h" />
     <ClInclude Include="src\Game\Player.h" />
     <ClInclude Include="src\Game\Pterodactyl.h" />
+    <ClInclude Include="src\Game\RankingOverlay.h" />
     <ClInclude Include="src\Game\TileType.h" />
     <ClInclude Include="src\Model\CalendarStructs.h" />
     <QtMoc Include="src\View\Widgets\TreatmentPlanView.h" />

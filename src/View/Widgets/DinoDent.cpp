@@ -198,6 +198,11 @@ void DinoDent::setUserLabel(const std::string& doctorName, const std::string& pr
     ui.mircButton->setHidden(userPlaceholder);
     ui.gameButton->setHidden(userPlaceholder);
 
+    if (doctorName.empty() && m_gameWidget) {
+        m_gameWidget->deleteLater();
+        m_gameWidget = nullptr;
+    }
+
     setWindowTitle(title);
 }
 

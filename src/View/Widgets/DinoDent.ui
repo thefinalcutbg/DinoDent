@@ -540,28 +540,6 @@
               </spacer>
              </item>
              <item>
-              <widget class="IconButton" name="gameButton">
-               <property name="minimumSize">
-                <size>
-                 <width>35</width>
-                 <height>35</height>
-                </size>
-               </property>
-               <property name="maximumSize">
-                <size>
-                 <width>35</width>
-                 <height>35</height>
-                </size>
-               </property>
-               <property name="toolTip">
-                <string>DinoDent 4ever</string>
-               </property>
-               <property name="text">
-                <string>Dino4ever</string>
-               </property>
-              </widget>
-             </item>
-             <item>
               <widget class="IconButton" name="notifButton">
                <property name="minimumSize">
                 <size>
@@ -618,6 +596,28 @@
                </property>
                <property name="text">
                 <string/>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="IconButton" name="gameButton">
+               <property name="minimumSize">
+                <size>
+                 <width>35</width>
+                 <height>35</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>35</width>
+                 <height>35</height>
+                </size>
+               </property>
+               <property name="toolTip">
+                <string>DinoDent 4ever</string>
+               </property>
+               <property name="text">
+                <string>Dino4ever</string>
                </property>
               </widget>
              </item>

@@ -1,4 +1,4 @@
-﻿
+
 #include "GameWidget.h"
 
 #include <QJsonDocument>
@@ -156,10 +156,6 @@ void GameWidget::renderFrame()
                 break;
             case sf::Keyboard::Key::Space:
                 setKey(Qt::Key_Space, true);
-                break;
-
-            case sf::Keyboard::Key::Escape:
-                setKey(Qt::Key_Escape, true);
                 break;
 
             case sf::Keyboard::Key::P:
@@ -451,7 +447,7 @@ void GameWidget::readScoreReply(QNetworkReply* reply)
         if (firstName.isEmpty() || lastName.isEmpty() || points < 0 || points > 4294967295LL) return;
 
         // The API uses uint32 scores. Restore the unsigned value when drawing.
-        rows.emplace_back((firstName + " " + lastName).toUpper().toStdU32String(), static_cast<int>(points));
+        rows.emplace_back(("д-р " + firstName + " " + lastName).toUpper().toStdU32String(), static_cast<int>(points));
     }
 
     game.leaderboard().show(std::move(rows), rank - 1, personalBest.toBool());

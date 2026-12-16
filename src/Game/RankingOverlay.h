@@ -62,12 +62,17 @@ public:
             float y=300+40*d;
             auto color=i==mine ? gold : white;
             color.a=static_cast<std::uint8_t>(255*std::clamp(4.f-std::abs(d),0.f,1.f));
-            text(PixelFont::number(i+1)+U".",-170,y,2.5f,color,1);
             const auto& [name, points] = rows[i];
+            const auto rank = PixelFont::number(i + 1) + U".";
             const auto digits = PixelFont::number(static_cast<unsigned>(points));
-            const float nameSize=std::min(2.5f,(350.f-15.f*digits.size())/(6.f*name.size()));
-            text(name,-146,y,nameSize,color);
-            text(digits,222,y,2.5f,color,1);
+            constexpr float size = 2.5f, halfWidth = 210.f, minGap = 54.f;
+            const float scoreWidth = size * (6.f * digits.size() - 1.f);
+            const float nameUnits = std::max(1.f, 6.f * name.size() - 1.f);
+            const float nameSize = std::min(size, (2.f * halfWidth - minGap - scoreWidth) / nameUnits);
+            const float rankSize = std::min(size, 46.f / (6.f * rank.size() - 1.f));
+            text(rank, -halfWidth - 16.f, y, rankSize, color, 1);
+            text(name, -halfWidth, y, nameSize, color);
+            text(digits, halfWidth, y, size, color, 1);
         }
         if (rows.size()>1) text(U"↑ ↓  ПРЕГЛЕД",0,486,2.5f,white,.5f);
         PixelFont::draw(target, batch);

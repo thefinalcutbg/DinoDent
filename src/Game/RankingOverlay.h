@@ -31,6 +31,11 @@ public:
     }
     void show(std::vector<std::pair<std::u32string, int>> entries, int playerIndex, bool personalBest) {
         if (personalBest) titleText = U"НОВ ЛИЧЕН РЕКОРД!";
+
+        if(playerIndex < 10){
+            titleText = U"РЕКОРД В ТОП 10!";
+        }
+
         rows=std::move(entries);
         mine = trargetRowIdx = playerIndex;
         position = float(trargetRowIdx);

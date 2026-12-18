@@ -507,6 +507,15 @@ void EDental::Fetch::parseReply(const std::string& reply)
 		"pmi"
 	);
 
+    list.substitute_lpk = getString(
+        docHandle.
+        FirstChild().				//message
+        Child(1).					//contents
+        Child(1).					//results
+        FirstChildElement("nhis:performer").ToElement(),
+        "pmiDeputy"
+    );
+
 	auto patientXml = docHandle.
 		FirstChild().				//message
 		Child(1).					//contents
@@ -603,10 +612,12 @@ void EDental::FetchStatusAndProcedures::parseReply(const std::string& reply)
 
 		std::string LPK = getString(result->FirstChildElement("nhis:performer"), "pmi");
 
+        std::string substituteLPK = getString(result->FirstChildElement("nhis:performer"), "pmiDeputy");
+
 		std::string nrn = getString(ambXml, "nrnDental");
 
 		for (auto& p : getProceduresFromHis(ambXml, true)) {
-			p.LPK = LPK;
+            p.LPK = substituteLPK.empty() ? LPK : substituteLPK;
 			p.nrn = nrn;
 			procedures.push_back(p);
 		}

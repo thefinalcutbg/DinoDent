@@ -290,6 +290,12 @@ void MainPresenter::substituteAction()
 {
     if(User::substitute()){
 
+        auto answer = ModalDialogBuilder::askDialog("Желаете ли да премахнете заместващия ЛДМ за целия оставащ период?", false);
+
+        if(answer){
+            DbDoctor::removeSubstitute(User::substitute()->LPK);
+        }
+
         User::substitute().reset();
 
         view->setUserLabel(
@@ -297,8 +303,6 @@ void MainPresenter::substituteAction()
             User::practice().name,
             User::substitute().has_value()
         );
-
-        //delete substitute ?
 
         return;
     }

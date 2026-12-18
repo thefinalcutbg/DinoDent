@@ -381,3 +381,14 @@ std::optional<Doctor> DbDoctor::getSubstitute(const std::string& mainLPK, const 
 
     return std::optional<Doctor>();
 }
+
+void DbDoctor::removeSubstitute(const std::string &deputyLPK)
+{
+    Db db("DELETE FROM substitution WHERE substitute_lpk=? AND doctor_lpk=? AND practice_rzi=?");
+
+    db.bind(1, deputyLPK);
+    db.bind(2, User::doctor().LPK);
+    db.bind(3, User::practice().rziCode);
+
+    db.execute();
+}

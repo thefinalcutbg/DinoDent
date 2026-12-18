@@ -33,5 +33,6 @@ namespace DbDoctor
 	bool setCurrentCalendarIdx(int idx, const std::string& lpk);
 	int currentCalendarIdx(const std::string& lpk);
     bool insertSubstitute(const std::string& deputyLPK, const Date& from, const Date& to);
+    void removeSubstitute(const std::string& deputyLPK);
     std::optional<Doctor> getSubstitute(const std::string& mainLPK, const std::string& rzi);
 }

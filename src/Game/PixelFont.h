@@ -6,6 +6,7 @@
 class PixelFont {
     // Each glyph is seven rows, five bits per row. A one-pixel border
     // separates the letters from the scenery without covering the scene.
+    static inline std::optional<sf::Texture> atlas;
     static constexpr std::u32string_view alphabet = U"АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ0123456789.-↑↓?:!";
     static sf::Texture makeAtlas() {
         static constexpr unsigned char bits[][7] = {
@@ -94,8 +95,17 @@ public:
         }
     }
 
-    static void draw(sf::RenderTarget& target, const sf::VertexArray& batch) {
-        static const sf::Texture atlas = makeAtlas();
-        target.draw(batch, sf::RenderStates(&atlas));
+    static void draw(sf::RenderTarget& target,
+                     const sf::VertexArray& batch)
+    {
+        if (!atlas)
+            atlas.emplace(makeAtlas());
+
+        target.draw(batch, sf::RenderStates(&*atlas));
+    }
+
+    static void cleanup()
+    {
+        atlas.reset();
     }
 };

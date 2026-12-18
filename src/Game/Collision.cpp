@@ -2,8 +2,10 @@
 
 #include <algorithm>
 
-Collision::Result Collision::move(sf::FloatRect previous, sf::Vector2f movement, std::span<const Collider> terrain)
+Collision::Result Collision::move(sf::FloatRect previous, sf::Vector2f movement, std::span<const Collider> terrain,
+                                  bool atJumpPeak)
 {
+	constexpr float landingTolerance = 8.f;
 	Result result{ previous };
 	float dx = movement.x;
 	// Sweep to the nearest solid side, including moves larger than a tile.
@@ -26,8 +28,18 @@ Collision::Result Collision::move(sf::FloatRect previous, sf::Vector2f movement,
 		if (result.bounds.position.x >= floor.position.x + floor.size.x ||
 		    result.bounds.position.x + previous.size.x <= floor.position.x)
 			continue;
-		if (movement.y >= 0.f && previous.position.y + previous.size.y <= floor.position.y) {
+		const float tolerance = atJumpPeak && collider.oneWay ? landingTolerance : 0.f;
+		if (movement.y >= 0.f && previous.position.y + previous.size.y <= floor.position.y + tolerance) {
 			const float distance = floor.position.y - previous.position.y - previous.size.y;
+			// A small lift onto a platform must still leave room under solid ceilings.
+			if (distance < 0.f) {
+				auto lifted = result.bounds;
+				lifted.position.y += distance;
+				if (std::any_of(terrain.begin(), terrain.end(), [&](const Collider& other) {
+					    return !other.oneWay && lifted.findIntersection(other.bounds);
+				    }))
+					continue;
+			}
 			if (distance <= dy) {
 				dy = distance;
 				result.grounded = true;

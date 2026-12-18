@@ -10,6 +10,9 @@ Level::Level(const GameArt& art)
 	  rightChunk(Chunk::StartingIndex, currentChunk.right),
 	  spawnPosition{ currentChunk.width / 2.f, BottomY - 2.f * Chunk::tileSize }
 {
+	// Read layouts before the intro so the first jump doesn't wait for file I/O.
+	AssetLoader::getChunks();
+
 	for (auto* chunk : { &leftChunk, &currentChunk, &rightChunk })
 		chunk->placeFossils(art);
 }

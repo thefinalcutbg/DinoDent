@@ -157,7 +157,7 @@ void GameArt::drawIntroHelp(sf::RenderTarget& target, const sf::FloatRect& playe
     const auto& introHelp = AssetLoader::image(AssetLoader::INTRO_KEYBOARD);
     const auto size = sf::Vector2f(introHelp.getSize());
     const float viewWidth = target.getView().getSize().x;
-    const float width = std::min(420.f, viewWidth - 24.f);
+    const float width = std::min(820.f, viewWidth - 24.f);
     if (width <= 0.f) return;
     const float scale = width / size.x;
     const float x = std::clamp(playerOnScreen.position.x + playerOnScreen.size.x / 2.f - width / 2.f,
@@ -194,6 +194,40 @@ void GameArt::drawDeathSummary(sf::RenderTarget& target,
     ) * scale;
 
     drawScore(target, teeth, scorePosition, 1.5f);
+}
+
+void GameArt::drawSpeaker(sf::RenderTarget& target, sf::FloatRect bounds, bool enabled) const
+{
+    // Build both pixel icons once on a transparent background.
+    static const auto makeIcon = [](bool on) {
+        sf::Image image({16, 16}, sf::Color::Transparent);
+        const sf::Color light(255, 247, 215);
+
+        for (unsigned x = 3; x <= 7; ++x) {
+            const unsigned top = x <= 5 ? 6 : 11 - x;
+            for (unsigned y = top; y < 16 - top; ++y)
+                image.setPixel({x, y}, light);
+        }
+        for (unsigned i = 0; i < 4; ++i) {
+            if (on) {
+                image.setPixel({9, 6 + i}, light);
+                const unsigned x = i == 0 ? 11 : 12;
+                image.setPixel({x, 4 + i}, light);
+                image.setPixel({x, 11 - i}, light);
+            } else {
+                const sf::Color red(255, 109, 96);
+                image.setPixel({9 + i, 6 + i}, red);
+                image.setPixel({9 + i, 9 - i}, red);
+            }
+        }
+        return sf::Texture(image);
+    };
+    static const sf::Texture muted = makeIcon(false);
+    static const sf::Texture audible = makeIcon(true);
+    sf::Sprite icon(enabled ? audible : muted);
+    icon.setPosition(bounds.position);
+    icon.setScale(bounds.size / 16.f);
+    target.draw(icon);
 }
 
 void GameArt::drawScore(sf::RenderTarget& target, unsigned int score, sf::Vector2f position, float scale) const

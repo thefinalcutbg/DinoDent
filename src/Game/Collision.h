@@ -20,5 +20,6 @@ namespace Collision
 		bool grounded = false;
 	};
 
-	Result move(sf::FloatRect previous, sf::Vector2f movement, std::span<const Collider> terrain);
+	Result move(sf::FloatRect previous, sf::Vector2f movement, std::span<const Collider> terrain,
+	            bool atJumpPeak = false);
 }

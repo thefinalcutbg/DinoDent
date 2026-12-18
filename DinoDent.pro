@@ -25,6 +25,7 @@ unix:!macx {
         openssl \
         sfml-graphics \
         sfml-window \
+        sfml-audio \
         sfml-system
 }
 
@@ -50,6 +51,7 @@ macx {
         -lssl \
         -lsfml-graphics \
         -lsfml-window \
+        -lsfml-audio \
         -lsfml-system
 
     ICON = $$PWD/installer/macos/icon.icns

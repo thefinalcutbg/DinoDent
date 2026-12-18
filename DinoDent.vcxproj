@@ -118,7 +118,7 @@
       <LanguageStandard_C>Default</LanguageStandard_C>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>limereportd.lib;libcrypto.lib;libssl.lib;libxml2.lib;libp11.lib;STPadLib.lib;$(Qt_LIBS_);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>limereportd.lib;libcrypto.lib;libssl.lib;libxml2.lib;libp11.lib;STPadLib.lib;sfml-graphics-d.lib;sfml-system-d.lib;sfml-window-d.lib;sfml-audio-d.lib;$(Qt_LIBS_);%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(SolutionDir)\dependencies\lib\Debug;$(SolutionDir)\dependencies\lib;$(Qt_LIBPATH_);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -135,7 +135,7 @@
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>$(SolutionDir)\dependencies\lib\Release;$(SolutionDir)\dependencies\lib;$(Qt_LIBPATH_);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>limereport.lib;libcrypto.lib;libssl.lib;libxml2.lib;libp11.lib;STPadLib.lib;sfml-graphics.lib;sfml-system.lib;sfml-window.lib;$(Qt_LIBS_);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>limereport.lib;libcrypto.lib;libssl.lib;libxml2.lib;libp11.lib;STPadLib.lib;sfml-graphics.lib;sfml-system.lib;sfml-window.lib;sfml-audio.lib;$(Qt_LIBS_);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
@@ -237,6 +237,7 @@
     <ClCompile Include="src\Game\Level.cpp" />
     <ClCompile Include="src\Game\PickupEffect.cpp" />
     <ClCompile Include="src\Game\Player.cpp" />
+    <ClCompile Include="src\Game\SoundManager.cpp" />
     <ClCompile Include="src\Game\Pterodactyl.cpp" />
     <ClCompile Include="src\Model\CalendarStructs.cpp" />
     <ClCompile Include="src\Model\Dental\Diagnosis.cpp" />
@@ -616,6 +617,7 @@
     <ClInclude Include="src\Game\PickupEffect.h" />
     <ClInclude Include="src\Game\PixelFont.h" />
     <ClInclude Include="src\Game\Player.h" />
+    <ClInclude Include="src\Game\SoundManager.h" />
     <ClInclude Include="src\Game\Pterodactyl.h" />
     <ClInclude Include="src\Game\RankingOverlay.h" />
     <ClInclude Include="src\Game\TileType.h" />

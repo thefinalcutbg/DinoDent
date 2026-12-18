@@ -138,6 +138,15 @@ void GameWidget::renderFrame()
 
     while (const auto event = surface.pollEvent()) {
 
+        if (const auto* click = event->getIf<sf::Event::MouseButtonPressed>();
+            click && click->button == sf::Mouse::Button::Left) {
+            const auto size = surface.getSize();
+            if (size.y) {
+                const float scale = 600.f / size.y;
+                game.handleClick(sf::Vector2f(click->position) * scale, size.x * scale);
+            }
+        }
+
         if (event->is<sf::Event::FocusLost>()) {
 
             resetInput();

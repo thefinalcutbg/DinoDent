@@ -188,6 +188,10 @@
         <file>tips.txt</file>
     </qresource>
     <qresource prefix="/assets">
+        <file>sounds/jump.mp3</file>
+        <file>sounds/flap.mp3</file>
+        <file>sounds/tooth.mp3</file>
+        <file>sounds/powerup.mp3</file>
         <file>textures/background.png</file>
         <file>textures/dinosaur.png</file>
         <file>textures/double-jump.png</file>

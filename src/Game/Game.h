@@ -4,6 +4,7 @@
 #include "Level.h"
 #include "GameArt.h"
 #include "RankingOverlay.h"
+#include "SoundManager.h"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -11,6 +12,7 @@ class Game
 {
 	static constexpr float startingRunSpeed = 400;
 	GameArt art;
+	SoundManager sounds;
 	RankingOverlay ranking;
 	Player player;
 	Level level;
@@ -27,6 +29,7 @@ class Game
 public:
 	Game();
 	void pauseGame();
+	void handleClick(sf::Vector2f position, float hudWidth);
 	RankingOverlay& leaderboard() { return ranking; }
 	void scrollRanking(float dt, int direction) { ranking.update(dt, direction); }
 	void restart();

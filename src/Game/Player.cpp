@@ -25,17 +25,15 @@ namespace
 	}
 }
 
-void Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPressed)
+Player::JumpAction Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPressed)
 {
 	constexpr float acceleration = 1200.f; // Reach the initial running speed in 0.25 seconds.
 	constexpr float gravity = 2200.f;      // Pixels per second squared; positive Y is down.
 	constexpr float jumpSpeed = 1000.f;
 	constexpr float jumpReleaseSpeed = 250.f;
 
-	if (pterodactyl) {
-		pterodactyl->update(elapsedSeconds, speed);
-		if (pterodactyl->isFinished()) pterodactyl.reset();
-	}
+	for (auto& bird : pterodactyls) bird.update(elapsedSeconds, speed);
+	std::erase_if(pterodactyls, [](const Pterodactyl& bird) { return bird.isFinished(); });
 
 	const bool flying = hasPterodactyl();
 	carriedBlinkRemaining = std::max(0.f, carriedBlinkRemaining - elapsedSeconds);
@@ -59,18 +57,21 @@ void Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPr
 	if (flying) velocityX = targetSpeed;
 	turnFrame = facingLeft ? std::min(5.f, turnFrame + 24.f * elapsedSeconds)
 	                       : std::max(0.f, turnFrame - 24.f * elapsedSeconds);
+	auto action = JumpAction::None;
 	const bool freshJump = jumpPressed || (jumpKey && !jumpWasHeld);
 	if ((jumpKey || jumpPressed) && grounded) {
+		action = flying ? JumpAction::Flap : JumpAction::Jump;
 		velocityY = -jumpSpeed; // Negative Y moves upward.
 		jumpBlinkRemaining = jumpBlinkDuration();
 	}
 	else if (freshJump && (doubleJumpEnabled || flying)) {
+		action = JumpAction::Flap;
 		velocityY = flying ? -pterodactylFlapSpeed : -jumpSpeed;
 		if (!flying) {
 			doubleJumpEnabled = false;
 			wingFlapRemaining = wingFlapSeconds;
 		}
-		else pterodactyl->flap();
+		else pterodactyls.back().flap();
 		jumpBlinkRemaining = jumpBlinkDuration();
 	}
 	jumpWasHeld = jumpKey;
@@ -100,13 +101,14 @@ void Player::update(float elapsedSeconds, bool jumpKey, float speed, bool jumpPr
 		if (blinkThisRunCycle) runBlinkDelay = nextRunBlinkDelay();
 	}
 	runFrame = std::fmod(nextRunFrame, 6.f);
+	return action;
 }
 
 void Player::enablePterodactyl(float chunkLeft, float chunkRight)
 {
 	// An extra pickup cannot change the current ride's destination or add lift.
 	if (hasPterodactyl()) return;
-	pterodactyl.emplace(chunkLeft, chunkRight);
+	pterodactyls.emplace_back(chunkLeft, chunkRight);
 	carriedBlinkDelay = nextRunBlinkDelay();
 	carriedBlinkRemaining = 0.f;
 	// Lift off immediately, including when collected at ground level.
@@ -121,7 +123,7 @@ sf::FloatRect Player::getPterodactylBounds() const
 
 void Player::applyPterodactylCollision(const Collision::Result& collision)
 {
-	if (pterodactyl) pterodactyl->applyCollision(collision, position, facingLeft);
+	if (hasPterodactyl()) pterodactyls.back().applyCollision(collision, position, facingLeft);
 }
 
 void Player::reverseDirection()
@@ -191,5 +193,5 @@ void Player::draw(sf::RenderTarget& target, const GameArt& art) const
 		art.drawDinosaurWing(target, wingFrame, shoulder + sf::Vector2f(direction * 7.f, -5.f), direction < 0.f, true);
 	art.drawDinosaur(target, frame, feet, mirror);
 	if (wingsVisible) art.drawDinosaurWing(target, wingFrame, shoulder, direction < 0.f, false);
-	if (pterodactyl) pterodactyl->draw(target, art, position, facingLeft);
+	for (const auto& bird : pterodactyls) bird.draw(target, art, position, facingLeft);
 }

@@ -57,11 +57,15 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 		runSpeed += 7.f * elapsedSeconds;
 	}
 
-	player.update(elapsedSeconds, jumpKey, runSpeed, jumpPressed);
+	const bool wasRising = player.isRising();
+	const auto action = player.update(elapsedSeconds, jumpKey, runSpeed, jumpPressed);
+	if (action == Player::JumpAction::Jump) sounds.play(SoundManager::Jump);
+	if (action == Player::JumpAction::Flap) sounds.play(SoundManager::Flap);
 
 	const auto terrain = level.getColliders();
 	const auto movement = player.getBounds().position - previousBounds.position;
-	player.applyCollision(Collision::move(previousBounds, movement, terrain));
+	const bool atJumpPeak = wasRising && !player.isRising() && !player.hasPterodactyl();
+	player.applyCollision(Collision::move(previousBounds, movement, terrain, atJumpPeak));
 	if (player.hasPterodactyl()) {
 		const auto resolvedMovement = player.getBounds().position - previousBounds.position;
 		player.applyPterodactylCollision(Collision::move(previousBirdBounds, resolvedMovement, terrain));
@@ -77,12 +81,15 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 		switch (pickup.type) {
 		case TileType::TOOTH:
 			++score;
+			sounds.play(SoundManager::Tooth);
 			break;
 		case TileType::REVERSE_ARROW:
+			sounds.play(SoundManager::PowerUp);
 			player.reverseDirection();
 			cameraTurning = true;
 			break;
 		case TileType::DOUBLE_JUMP:
+			sounds.play(SoundManager::PowerUp);
 			player.enableDoubleJump();
 			break;
 		case TileType::PTERODACTYL:
@@ -93,6 +100,7 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 				cameraTurning = true;
 			}
 			player.enablePterodactyl(pickup.chunkLeft, pickup.chunkRight);
+			sounds.play(SoundManager::Flap);
 			break;
 		}
 	}
@@ -140,6 +148,16 @@ void Game::update(float elapsedSeconds, bool jumpKey, bool jumpPressed)
 	cameraTop = std::min(playerCenter.y - 150.f, Level::BottomY - 600.f);
 }
 
+static sf::FloatRect speakerBounds(float width)
+{
+	return { { width - 60.f, 12.f }, { 48.f, 48.f } };
+}
+
+void Game::handleClick(sf::Vector2f position, float hudWidth)
+{
+	if (speakerBounds(hudWidth).contains(position)) sounds.toggle();
+}
+
 void Game::draw(sf::RenderTarget& target) const
 {
 	const auto previousView = target.getView();
@@ -157,5 +175,6 @@ void Game::draw(sf::RenderTarget& target) const
 		art.drawIntroHelp(target, playerOnScreen);
 	}
 	if (dead) ranking.draw(target, viewWidth);
+	art.drawSpeaker(target, speakerBounds(viewWidth), sounds.isEnabled());
 	target.setView(previousView);
 }

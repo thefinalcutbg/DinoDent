@@ -18,6 +18,8 @@ class GameArt
         sf::IntRect bounds;
     };
 
+    // Release GPU resources with the game, before Qt shuts down.
+    sf::Texture muted, audible;
     std::vector<FossilRegion> fossils;
     std::array<sf::Image, 3> collectibleImages;
     static constexpr float dinosaurScale = 65.f / 200.f;

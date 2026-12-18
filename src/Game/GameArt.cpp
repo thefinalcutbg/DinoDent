@@ -37,7 +37,32 @@ namespace
     }
 }
 
-GameArt::GameArt()
+static sf::Texture makeSpeakerIcon(bool on)
+{
+    sf::Image image({16, 16}, sf::Color::Transparent);
+    const sf::Color light(255, 247, 215);
+
+    for (unsigned x = 3; x <= 7; ++x) {
+        const unsigned top = x <= 5 ? 6 : 11 - x;
+        for (unsigned y = top; y < 16 - top; ++y)
+            image.setPixel({x, y}, light);
+    }
+    for (unsigned i = 0; i < 4; ++i) {
+        if (on) {
+            image.setPixel({9, 6 + i}, light);
+            const unsigned x = i == 0 ? 11 : 12;
+            image.setPixel({x, 4 + i}, light);
+            image.setPixel({x, 11 - i}, light);
+        } else {
+            const sf::Color red(255, 109, 96);
+            image.setPixel({9 + i, 6 + i}, red);
+            image.setPixel({9 + i, 9 - i}, red);
+        }
+    }
+    return sf::Texture(image);
+}
+
+GameArt::GameArt() : muted(makeSpeakerIcon(false)), audible(makeSpeakerIcon(true))
 {
     // Keep only the visible bounds; reuse the original fossil textures.
     for (std::size_t id = AssetLoader::FOSSIL_BEGIN; id <= AssetLoader::FOSSIL_FINAL; ++id) {
@@ -198,32 +223,6 @@ void GameArt::drawDeathSummary(sf::RenderTarget& target,
 
 void GameArt::drawSpeaker(sf::RenderTarget& target, sf::FloatRect bounds, bool enabled) const
 {
-    // Build both pixel icons once on a transparent background.
-    static const auto makeIcon = [](bool on) {
-        sf::Image image({16, 16}, sf::Color::Transparent);
-        const sf::Color light(255, 247, 215);
-
-        for (unsigned x = 3; x <= 7; ++x) {
-            const unsigned top = x <= 5 ? 6 : 11 - x;
-            for (unsigned y = top; y < 16 - top; ++y)
-                image.setPixel({x, y}, light);
-        }
-        for (unsigned i = 0; i < 4; ++i) {
-            if (on) {
-                image.setPixel({9, 6 + i}, light);
-                const unsigned x = i == 0 ? 11 : 12;
-                image.setPixel({x, 4 + i}, light);
-                image.setPixel({x, 11 - i}, light);
-            } else {
-                const sf::Color red(255, 109, 96);
-                image.setPixel({9 + i, 6 + i}, red);
-                image.setPixel({9 + i, 9 - i}, red);
-            }
-        }
-        return sf::Texture(image);
-    };
-    static const sf::Texture muted = makeIcon(false);
-    static const sf::Texture audible = makeIcon(true);
     sf::Sprite icon(enabled ? audible : muted);
     icon.setPosition(bounds.position);
     icon.setScale(bounds.size / 16.f);

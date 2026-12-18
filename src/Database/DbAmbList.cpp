@@ -15,8 +15,8 @@ long long DbAmbList::insert(const AmbList& sheet, long long patientRowId)
 {
 
     Db db("INSERT INTO amblist "
-        "(date, nrn, lrn, his_updated, based_on, num, nhif_spec, nhif_unfav, status, patient_rowid, lpk, rzi, sig_bitmap, sig_data, treatment_end) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)");
+        "(date, nrn, lrn, his_updated, based_on, num, nhif_spec, nhif_unfav, status, patient_rowid, lpk, rzi, sig_bitmap, sig_data, treatment_end, substitute_lpk) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
    
     bool sheetIsNhif = sheet.isNhifSheet();
 
@@ -35,6 +35,7 @@ long long DbAmbList::insert(const AmbList& sheet, long long patientRowId)
 	sheet.signature_bitmap.size() ? db.bind(13, sheet.signature_bitmap) : db.bindNull(13);
     db.bind(14, sheet.signature_data);
     db.bind(15, sheet.treatment_end);
+    db.bind(16, sheet.substitute_lpk);
 
     if (!db.execute()) {
         return 0;
@@ -66,7 +67,8 @@ void DbAmbList::update(const AmbList& sheet)
         "status=?,"
         "sig_bitmap=?, "
         "sig_data=?, "
-        "treatment_end=? "
+        "treatment_end=?, "
+        "substitute_lpk=? "
         "WHERE rowid=?"
     ;
     
@@ -83,7 +85,8 @@ void DbAmbList::update(const AmbList& sheet)
 	sheet.signature_bitmap.size() ? db.bind(8, sheet.signature_bitmap) : db.bindNull(8);
     db.bind(9, sheet.signature_data);
     db.bind(10, sheet.treatment_end);
-    db.bind(11, sheet.rowid);
+    db.bind(11, sheet.substitute_lpk);
+    db.bind(12, sheet.rowid);
 
     db.execute();
 
@@ -103,7 +106,7 @@ AmbList DbAmbList::getNewAmbSheet(long long patientRowId)
     Db db;
     std::string query(
     
-        "SELECT rowid, nrn, lrn, his_updated, based_on, num, nhif_spec, status, date, sig_bitmap, sig_data, treatment_end FROM amblist WHERE "
+        "SELECT rowid, nrn, lrn, his_updated, based_on, num, nhif_spec, status, date, sig_bitmap, sig_data, treatment_end, substitute_lpk FROM amblist WHERE "
         "patient_rowid = " + std::to_string(patientRowId) + " AND "
         "lpk = '" + User::doctor().LPK + "' AND "
         "rzi = '" + User::practice().rziCode + "' AND "
@@ -132,6 +135,7 @@ AmbList DbAmbList::getNewAmbSheet(long long patientRowId)
         ambList.signature_bitmap = db.asBlob(9);
         ambList.signature_data = db.asString(10);
         ambList.treatment_end = db.asString(11);
+        ambList.substitute_lpk = db.asString(12);
     }
 
     if (ambList.isNew())
@@ -208,7 +212,7 @@ AmbList DbAmbList::getListData(long long rowId)
     AmbList ambList;
 
     Db db(
-        "SELECT rowid, nrn, lrn, his_updated, based_on, num, nhif_spec, nhif_unfav, status, patient_rowid, date, sig_bitmap, sig_data, treatment_end FROM amblist WHERE "
+        "SELECT rowid, nrn, lrn, his_updated, based_on, num, nhif_spec, nhif_unfav, status, patient_rowid, date, sig_bitmap, sig_data, treatment_end, substitute_lpk FROM amblist WHERE "
         "rowid = " + std::to_string(rowId)
     );
 
@@ -229,6 +233,7 @@ AmbList DbAmbList::getListData(long long rowId)
         ambList.signature_bitmap = db.asBlob(11);
         ambList.signature_data = db.asString(12);
         ambList.treatment_end = db.asString(13);
+        ambList.substitute_lpk = db.asString(14);
     }
 
     Parser::parse(status, ambList.teeth);
@@ -375,7 +380,8 @@ std::vector<AmbList> DbAmbList::getMonthlyNhifSheets(int month, int year)
         "amblist.status,"
         "amblist.lpk, "
         "amblist.his_updated, "
-        "amblist.date "
+        "amblist.date, "
+        "amblist.substitute_lpk "
         "FROM amblist "
         "LEFT JOIN patient ON patient.rowid = amblist.patient_rowid "
         "LEFT JOIN procedure ON amblist.rowid = procedure.amblist_rowid "
@@ -405,6 +411,7 @@ std::vector<AmbList> DbAmbList::getMonthlyNhifSheets(int month, int year)
         sheet.LPK = db.asString(7);
         sheet.his_updated = db.asBool(8);
         sheet.date = db.asString(9);
+        sheet.substitute_lpk = db.asString(10);
         sheetRowIdMap[sheet.rowid] = result.size() - 1;
      }
 

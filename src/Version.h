@@ -3,7 +3,7 @@
 
 struct Version {
 
-    static constexpr unsigned dbVersion() { return 42; }
+    static constexpr unsigned dbVersion() { return 43; }
 
 	static constexpr Version current() {
 		

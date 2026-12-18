@@ -225,11 +225,18 @@ std::string HisService::requester(bool nhif)
 std::string HisService::performer(bool includeNhifQualification)
 {
 
+    bool hasSubstitute = User::substitute().has_value();
+
 	std::string performer;
 	performer += "<nhis:performer>";
 	performer += bind("pmi", User::doctor().LPK);
+
+    if(hasSubstitute){
+        performer += bind("pmiDeputy", User::substitute()->LPK);
+    }
+
 	performer += getQualificationElement(includeNhifQualification);
-	performer += bind("role", 1);
+    performer += bind("role", hasSubstitute ? 2 : 1);
 	performer += bind("practiceNumber", User::practice().rziCode);
 	performer += bind("nhifNumber", User::practice().practice_address.getRhif());
 	performer += bind("phone", User::doctor().phone);

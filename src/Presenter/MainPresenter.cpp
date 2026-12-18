@@ -22,6 +22,7 @@
 #include "Presenter/RecipientPresenter.h"
 #include "Presenter/NewDocPresenter.h"
 #include "Presenter/CalendarPresenter.h"
+#include "Presenter/DoctorDialogPresenter.h"
 
 #include "View/Widgets/SplashScreen.h"
 #include "View/Widgets/notificationdialog.h"
@@ -66,11 +67,13 @@ void MainPresenter::setView(DinoDent* view)
 
     Telemetry::sendData();
 
-    view->setUserLabel(
-        User::doctor().getFullName(),
-        User::practice().name
-    );
+    User::substitute() = DbDoctor::getSubstitute(User::doctor().LPK, User::practice().rziCode);
 
+    view->setUserLabel(
+        getUserLabel(),
+        User::practice().name,
+        User::substitute().has_value()
+    );
 
     //medications update
 
@@ -202,8 +205,9 @@ void MainPresenter::settingsPressed()
     ModalDialogBuilder::openSettingsDialog(static_cast<int>(SettingsDialog::Tab::General));
 
     view->setUserLabel(
-        User::doctor().getFullName(),
-        User::practice().name
+        getUserLabel(),
+        User::practice().name,
+        User::substitute().has_value()
     );
 
     IRCInterface::connectAs(User::doctor().fname, User::doctor().lname);
@@ -228,7 +232,7 @@ void MainPresenter::logOut()
 {
     if (!closeAllTabs()) return;
 
-    view->setUserLabel("", "");
+    view->setUserLabel("", "", false);
     IRCInterface::disconnect();
 
     PKCS11::cleanup();
@@ -251,9 +255,12 @@ void MainPresenter::logOut()
         return;
     }
 
+    User::substitute() = DbDoctor::getSubstitute(User::doctor().LPK, User::practice().rziCode);
+
     view->setUserLabel(
-        User::doctor().getFullName(),
-        User::practice().name
+        getUserLabel(),
+        User::practice().name,
+        User::substitute().has_value()
         );
 
     view->setNotificationIcon(DbNotification::hasNotifications());
@@ -269,8 +276,9 @@ void MainPresenter::userSettingsPressed()
     ModalDialogBuilder::openSettingsDialog(static_cast<int>(SettingsDialog::Tab::Doctor));
 
     view->setUserLabel(
-        User::doctor().getFullName(),
-        User::practice().name
+        getUserLabel(),
+        User::practice().name,
+        User::substitute().has_value()
     );
 
     if (!User::isValid()) return;
@@ -278,9 +286,71 @@ void MainPresenter::userSettingsPressed()
     IRCInterface::connectAs(User::doctor().fname, User::doctor().lname);
 }
 
+void MainPresenter::substituteAction()
+{
+    if(User::substitute()){
+
+        User::substitute().reset();
+
+        view->setUserLabel(
+            getUserLabel(),
+            User::practice().name,
+            User::substitute().has_value()
+        );
+
+        //delete substitute ?
+
+        return;
+    }
+
+    if(!User::hasNhifContract()){
+        ModalDialogBuilder::showMessage("За да добавите заместващ ЛДМ е необходимо текущият потребител да е договорен партньор на НЗОК");
+    }
+
+    DoctorDialogPresenter d;
+
+    auto substitute = d.open();
+
+    if(!substitute) return;
+
+    if(substitute->LPK == User::doctor().LPK){
+        ModalDialogBuilder::showMessage("Титулярът и заместващият лекар не могат да са с еднакъв УИН");
+        return;
+    }
+
+    auto period = ModalDialogBuilder::selectPeriod();
+
+    if(!period) return;
+
+    regSub_service.sendRequest(User::doctor(), period->first, period->second,
+    [=, this]{
+
+        ModalDialogBuilder::showMessage("Заместващият ЛДМ е регистриран в НЗИС успешно");
+
+        DbDoctor::insertSubstitute(substitute->LPK, period->first, period->second);
+
+        User::substitute() = DbDoctor::getSubstitute(User::doctor().LPK, User::practice().rziCode);
+
+        view->setUserLabel(
+            getUserLabel(),
+            User::practice().name,
+            User::substitute().has_value()
+        );
+    }
+
+    );
+}
+
 bool MainPresenter::closeAllTabs()
 {
     return TabPresenter::get().permissionToLogOut();
+}
+
+std::string MainPresenter::getUserLabel()
+{
+    return User::substitute() ?
+        User::substitute()->getFullName() + " (зам.)"
+        : User::doctor().getFullName();
 }
 
 bool MainPresenter::firstTimeLogic()

@@ -1,5 +1,6 @@
 ﻿#include "DbDoctor.h"
 #include "Database.h"
+#include "Model/User.h"
 
 std::optional<Doctor> DbDoctor::getDoctor(const std::string& lpk, const std::string& pass)
 {
@@ -325,4 +326,58 @@ int DbDoctor::currentCalendarIdx(const std::string& lpk)
     }
 
     return 0;
+}
+
+bool DbDoctor::insertSubstitute(const std::string& deputyLPK, const Date& from, const Date& to)
+{
+    Db db(
+        "INSERT INTO substitution "
+        "(practice_rzi, doctor_lpk, substitute_lpk, date_from, date_to) "
+        "VALUES (?, ?, ?, ?, ?)"
+        );
+
+    db.bind(1, User::practice().rziCode);
+    db.bind(2, User::doctor().LPK);
+    db.bind(3, deputyLPK);
+    db.bind(4, from.to8601());
+    db.bind(5, to.to8601());
+
+    return db.execute();
+}
+
+std::optional<Doctor> DbDoctor::getSubstitute(const std::string& mainLPK, const std::string& rzi)
+{
+    Db db(
+        "SELECT d.lpk, d.fname, d.mname, d.lname, d.phone, "
+        "d.his_specialty, pd.specialty "
+        "FROM substitution s "
+        "JOIN doctor d ON d.lpk = s.substitute_lpk "
+        "LEFT JOIN practice_doctor pd ON pd.doctor_lpk = d.lpk "
+        "AND pd.practice_rzi = s.practice_rzi "
+        "WHERE s.doctor_lpk = ? "
+        "AND s.practice_rzi = ? "
+        "AND ? BETWEEN s.date_from AND s.date_to "
+        "ORDER BY s.date_from DESC LIMIT 1"
+        );
+
+    db.bind(1, mainLPK);
+    db.bind(2, rzi);
+    db.bind(3, Date::currentDate().to8601());
+
+    if (db.hasRows())
+    {
+        Doctor doctor;
+
+        doctor.LPK = db.asString(0);
+        doctor.fname = db.asString(1);
+        doctor.mname = db.asString(2);
+        doctor.lname = db.asString(3);
+        doctor.phone = db.asString(4);
+        doctor.hisSpecialty = db.asInt(5);
+        doctor.specialty = static_cast<NhifSpecialty>(db.asInt(6));
+
+        return doctor;
+    }
+
+    return std::optional<Doctor>();
 }

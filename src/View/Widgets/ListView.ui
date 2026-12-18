@@ -646,6 +646,16 @@
            </property>
           </spacer>
          </item>
+         <item>
+          <widget class="QLabel" name="substituteLabel">
+           <property name="text">
+            <string/>
+           </property>
+           <property name="textFormat">
+            <enum>Qt::TextFormat::RichText</enum>
+           </property>
+          </widget>
+         </item>
         </layout>
        </item>
        <item>

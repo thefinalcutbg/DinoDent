@@ -46,6 +46,7 @@ struct AmbList
 
 	std::vector<unsigned char> signature_bitmap;
     std::string signature_data;
+    std::string substitute_lpk;
 
 	bool isNhifSheet() const
 	{

@@ -32,4 +32,6 @@ namespace DbDoctor
 	std::string calendarRefreshToken(const std::string& lpk);
 	bool setCurrentCalendarIdx(int idx, const std::string& lpk);
 	int currentCalendarIdx(const std::string& lpk);
+    bool insertSubstitute(const std::string& deputyLPK, const Date& from, const Date& to);
+    std::optional<Doctor> getSubstitute(const std::string& mainLPK, const std::string& rzi);
 }

@@ -19,9 +19,7 @@ class HisService : protected AbstractReplyHandler
 	std::string signMessage(const std::string& message);
 
 	const std::string messageType;
-	const std::string servicePath;
-
-	std::string getQualificationElement(bool includeNhif);
+    const std::string servicePath;
 
 protected:
 
@@ -33,6 +31,7 @@ protected:
 	std::vector<Procedure> getProceduresFromHis(TiXmlElement* doc, bool includeExam = false);
 	std::string subject(const Patient& p, bool isPregnant = false, bool isBreastfeeding = false);
 	std::string requester(bool includeNhifCode = false);
+    std::string getQualificationElement(bool includeNhif);
 	std::string performer(bool includeNhifQualification);
 	std::string getToothStatus(const Tooth& tooth);
 	std::string getMedicalStatus(const Patient& p);
@@ -62,4 +61,3 @@ public:
 	bool sendRequestToHisNoAuth(const std::string& contents);
 
 };
-

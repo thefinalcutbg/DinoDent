@@ -73,3 +73,8 @@ SOURCES += $$files($$PWD/include/*.cpp, true)
 SOURCES += $$files($$PWD/include/*.c, true)
 
 FORMS += $$files($$PWD/src/*.ui, true)
+
+# Remove duplicates
+HEADERS = $$unique(HEADERS)
+SOURCES = $$unique(SOURCES)
+FORMS = $$unique(FORMS)

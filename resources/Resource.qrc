@@ -182,6 +182,7 @@
         <file>db_migrateTo40.txt</file>
         <file>db_migrateTo41.txt</file>
         <file>db_migrateTo42.txt</file>
+        <file>db_migrateTo43.txt</file>
     </qresource>
     <qresource prefix="/other">
         <file>splash.png</file>
@@ -249,4 +250,5 @@
         <file>chunks/h12.txt</file>
         <file>chunks/h13.txt</file>
     </qresource>
+    <qresource prefix="/"/>
 </RCC>

@@ -474,3 +474,50 @@ std::string ModalDialogBuilder::inputDialog(
 
 
 
+
+std::optional<std::pair<Date, Date> > ModalDialogBuilder::selectPeriod()
+{
+    QDialog dialog;
+    dialog.setWindowTitle("Изберете период");
+
+    QFormLayout layout(&dialog);
+
+    QDateEdit from(QDate::currentDate());
+    QDateEdit to(QDate::currentDate());
+
+    for (auto* edit : { &from, &to })
+    {
+        edit->setDisplayFormat("dd.MM.yyyy 'г.'");
+        edit->setCalendarPopup(true);
+        edit->setLocale(QLocale(QLocale::Bulgarian));
+    }
+
+    layout.addRow("От:", &from);
+    layout.addRow("До:", &to);
+
+    to.setMinimumDate(from.date());
+
+    QObject::connect(&from, &QDateEdit::dateChanged,
+                     &to, &QDateEdit::setMinimumDate);
+
+    QDialogButtonBox buttons(
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel
+        );
+
+    QObject::connect(&buttons, &QDialogButtonBox::accepted,
+                     &dialog, &QDialog::accept);
+
+    QObject::connect(&buttons, &QDialogButtonBox::rejected,
+                     &dialog, &QDialog::reject);
+
+    layout.addRow(&buttons);
+
+    if (dialog.exec() != QDialog::Accepted)
+        return std::nullopt;
+
+    const auto toDate = [](const QDate& d) {
+        return Date(d.day(), d.month(), d.year());
+    };
+
+    return std::make_pair(toDate(from.date()), toDate(to.date()));
+}

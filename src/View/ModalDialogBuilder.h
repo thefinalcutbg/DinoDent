@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <string>
 #include <vector>
+#include <utility>
 
 #include "Model/Dental/ProcedureCode.h"
 #include "Model/Dental/Procedure.h"
@@ -69,5 +70,7 @@ namespace ModalDialogBuilder
 	void pisDialog(MonthNotifPresenter* presenter);
 	void displayPixmap(const QPixmap& px);
 	ICD10 icdDialog(const ICD10& icd = {});
+
+    std::optional<std::pair<Date, Date>> selectPeriod();
 };
 

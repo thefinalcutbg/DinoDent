@@ -10,6 +10,7 @@
 
 static Practice s_practice;
 static Doctor s_doctor;
+static std::optional<Doctor> s_substitute;
 static std::unordered_map<std::string, std::pair<double, double>> s_priceList;
 
 std::unordered_map<std::string, std::string> s_names;
@@ -145,4 +146,9 @@ std::pair<double, double> User::getPrice(const std::string &achiCode)
     if(!s_priceList.count(achiCode)) return {0, 0};
 
     return s_priceList[achiCode];
+}
+
+std::optional<Doctor> &User::substitute()
+{
+    return s_substitute;
 }

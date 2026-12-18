@@ -12,13 +12,13 @@ std::vector<Procedure> DbProcedure::getProcedures(long long amblist_rowid, Db& d
 	std::string condition = nhifOnly ?
 		" AND procedure.financing_source=" + std::to_string(static_cast<int>(FinancingSource::NHIF)) : "" ;
 
-	std::string query =  "SELECT procedure.date, "					//0
+    std::string query =  "SELECT procedure.date, "					//0
 								"procedure.financing_source, "		//1
 								"procedure.code, "					//2
 								"procedure.at_tooth_index, "		//3
 								"procedure.temporary, "				//4
 								"procedure.supernumeral, "			//5
-								"amblist.LPK, "						//6
+                                "COALESCE(NULLIF(amblist.substitute_lpk, ''), amblist.lpk), "	//6
 								"procedure.icd, "					//7
 								"procedure.diagnosis_description, "	//8
 								"procedure.notes, "					//9
@@ -305,7 +305,7 @@ std::vector<Procedure> DbProcedure::getToothProcedures(long long patientRowId, i
 			"procedure.date, "
 			"procedure.code, "
 			"procedure.financing_source, "
-			"amblist.lpk, "
+            "COALESCE(NULLIF(amblist.substitute_lpk, ''), amblist.lpk), "
 			"procedure.temporary, "
 			"procedure.supernumeral, "
 			"procedure.icd, "
@@ -372,7 +372,7 @@ std::vector<Procedure> DbProcedure::getPatientProcedures(long long patientRowid)
 		"procedure.at_tooth_index, "		//3
 		"procedure.temporary, "				//4
 		"procedure.supernumeral, "			//5
-		"amblist.LPK, "						//6
+        "COALESCE(NULLIF(amblist.substitute_lpk, ''), amblist.lpk), "						//6
 		"procedure.icd, "					//7
 		"procedure.diagnosis_description, "	//8
 		"procedure.notes, "					//9

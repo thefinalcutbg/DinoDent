@@ -64,11 +64,11 @@ public:
     void setSelectedTeeth(const std::vector<int>& selectedTeeth);
     void setProcedures(const std::vector<Procedure>& m);
     void hideNhifSheetData();
-    void setNhifData(const NhifSheetData& data, bool showUnfav, bool showNSSI);
+    void setNhifData(const NhifSheetData& data, bool showUnfav, bool showNSSI, const std::string& substituteName);
     void setAdditionalDocuments(const std::vector<Referral>& referrals, const std::vector<MedicalNotice>& notices, const std::vector<SickLeave>& sickNotices);
     void setHisButtonText(const HisButtonProperties& prop);
     void showAddPlannedButton(bool show);
-	void setNhifPackage(int exam, int max, int count, bool upDenture, bool lowDent, bool hasInsurance);
+    void setNhifPackage(int exam, int max, int count, bool upDenture, bool lowDent, bool hasInsurance);
     void setDeclarationMenuOptions(const std::vector<std::pair<long long, std::string>> options);
     ~ListView();
 

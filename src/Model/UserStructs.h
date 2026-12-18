@@ -36,7 +36,7 @@ struct Doctor
 	std::string mname;
 	std::string lname;
 	NhifSpecialty specialty{ NhifSpecialty::None };
-	std::string pass;
+    std::string pass;
 	std::string phone;
 	Specialty hisSpecialty;
 

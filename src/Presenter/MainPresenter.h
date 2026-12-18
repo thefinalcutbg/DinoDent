@@ -5,6 +5,7 @@
 #include "BrowserPresenter.h"
 #include "Network/HIS/UpdateMedications.h"
 #include "Network/HIS/EPrescription.h"
+#include "Network/HIS/RegSubstituteService.h"
 
 class DinoDent;
 
@@ -14,10 +15,12 @@ class MainPresenter
 
 	UpdateMedications med_update_service;
 	EPrescription::eRxFetch eRx_service;
+    RegSubstituteService regSub_service;
 	static MainPresenter s_singleton;
 
 	MainPresenter(){}
 
+    std::string getUserLabel();
 	bool firstTimeLogic(); //returns false if there are no practices
 
 public:
@@ -41,6 +44,7 @@ public:
 	bool save();
 	void logOut();
 	void userSettingsPressed();
+    void substituteAction();
 	//returns false when user selects cancel, otherwise returns true
 	bool closeAllTabs();
 

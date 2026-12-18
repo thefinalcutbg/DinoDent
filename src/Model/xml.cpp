@@ -4,6 +4,7 @@
 #include "Model/FreeFunctions.h"
 #include "Model/Dental/ToothUtils.h"
 #include "Model/User.h"
+#include "Database/DbDoctor.h"
 #include "Model/Financial/Invoice.h"
 #include "Network/GetHSM.h"
 #include "Network/signer.h"
@@ -94,8 +95,17 @@ std::string XML::getReport(const std::vector<AmbList>& lists, const std::unorder
         );
         dentalCareService->SetAttribute("HIRBNo", patient.HIRBNo); //throw if HIRBNo empty?
         dentalCareService->SetAttribute("unfavorableCondition", practice.isUnfavourable() && list.nhifData.isUnfavourable);
-        dentalCareService->SetAttribute("substitute", 0);
+
+        auto substitute = DbDoctor::getDoctor(list.substitute_lpk);
+
+        dentalCareService->SetAttribute("substitute", substitute.has_value());
         
+        if(substitute.has_value()){
+            dentalCareService->SetAttribute("subDentistName", substitute->getFullName());
+            dentalCareService->SetAttribute("subDentistLPK", substitute->LPK);
+            dentalCareService->SetAttribute("subDentistSpec", doctor.specialtyAsInt()); //getting the specialty of the main dentist
+        }
+
         if (list.procedures.hasDentureManifactureProcedure()) {
             dentalCareService->SetAttribute("DentalTechnicianCode", User::practice().nhif_contract->dentalTechnicianCode);
         }

@@ -384,9 +384,10 @@ void ListView::hideNhifSheetData()
 {
 	ui.NhifSheetFrame->hide();
 	ui.procedureTable->hideColumn(5);
+    ui.substituteLabel->clear();
 }
 
-void ListView::setNhifData(const NhifSheetData& data, bool showUnfav, bool showNSSI)
+void ListView::setNhifData(const NhifSheetData& data, bool showUnfav, bool showNSSI, const std::string& substituteName)
 {	
 	ui.NhifSheetFrame->show();
 	ui.procedureTable->showColumn(5);
@@ -401,6 +402,8 @@ void ListView::setNhifData(const NhifSheetData& data, bool showUnfav, bool showN
 
 	ui.nssiButton->setHidden(!showNSSI);
 	ui.pentionTaxButton->setHidden(!showNSSI);
+
+    ui.substituteLabel->setText(QString::fromStdString(substituteName));
 }
 
 void ListView::setAdditionalDocuments(const std::vector<Referral>& referrals, const std::vector<MedicalNotice>& notices, const std::vector<SickLeave>& sickNotices)

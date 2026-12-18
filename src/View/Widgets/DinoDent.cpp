@@ -60,8 +60,12 @@ DinoDent::DinoDent(QWidget* parent)
     settingsAction->setIcon(QIcon(":/icons/icon_settings.png"));
     QAction* exitAction = new QAction("Изход");
     exitAction->setIcon(QIcon(":/icons/icon_remove.png"));
-    QMenu* userMenu = new QMenu(this);
+    QAction* substituteAction = new QAction("Добави заместващ ЛДМ");
+    substituteAction->setIcon(QIcon(":/icons/icon_user.png"));
+
+    userMenu = new QMenu(this);
     userMenu->addAction(settingsAction);
+    userMenu->addAction(substituteAction);
     userMenu->addAction(exitAction);
     userMenu->setStyleSheet(Theme::getPopupMenuStylesheet());
 
@@ -163,6 +167,8 @@ DinoDent::DinoDent(QWidget* parent)
         
     });
 
+    connect(substituteAction, &QAction::triggered, [&] { MainPresenter::get().substituteAction(); });
+
     connect(exitAction, &QAction::triggered, [&] { MainPresenter::get().logOut(); });
 
     connect(ui.notifButton, &QPushButton::clicked, this, [&]{ MainPresenter::get().notificationPressed();});
@@ -185,10 +191,12 @@ TabView* DinoDent::tabView()
     return ui.tabView;
 }
 
-void DinoDent::setUserLabel(const std::string& doctorName, const std::string& practiceName)
+void DinoDent::setUserLabel(const std::string& doctorName, const std::string& practiceName, bool isSubstitute)
 {
     ui.userButton->setText(QString::fromStdString(doctorName));
     //ui.practiceLabel->setText(QString::fromStdString(practiceName));
+
+    userMenu->actions().at(1)->setText(isSubstitute ? "Премахни заместващ ЛДМ" : "Добави заместващ ЛДМ");
 
     QString title = "DinoDent v";
     title += Version::current().toString().c_str();
@@ -204,6 +212,7 @@ void DinoDent::setUserLabel(const std::string& doctorName, const std::string& pr
         m_gameWidget->deleteLater();
         m_gameWidget = nullptr;
     }
+
 
     setWindowTitle(title);
 }

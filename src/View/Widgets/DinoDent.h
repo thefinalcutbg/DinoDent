@@ -15,6 +15,7 @@ class DinoDent : public QMainWindow
 
     ChatDialog* m_chatDialog = nullptr;
 	GameWidget* m_gameWidget = nullptr;
+    QMenu* userMenu;
 
     void paintEvent(QPaintEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
@@ -24,7 +25,7 @@ public:
     DinoDent(QWidget *parent = Q_NULLPTR);
 
     TabView* tabView();
-    void setUserLabel(const std::string& doctorName, const std::string& practiceName);
+    void setUserLabel(const std::string& doctorName, const std::string& practiceName, bool isSubstitute);
     void exitProgram();
     bool initialized();
     void disableButtons(bool printDisabled, bool saveDisabled, bool pdfDisabled);

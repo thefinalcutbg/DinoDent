@@ -1,5 +1,6 @@
 #include "ListPresenter.h"
 
+#include "Database/DbDoctor.h"
 #include "GlobalSettings.h"
 #include "Database/DbPractice.h"
 #include "Database/DbReferral.h"
@@ -55,6 +56,10 @@ ListPresenter::ListPresenter(TabView* tabView, std::shared_ptr<Patient> patient,
     //the list is NEW:
 
     m_amblist.treatment_end = FreeFn::getTimeStampLocal();
+
+    if(User::substitute()){
+        m_amblist.substitute_lpk = User::substitute()->LPK;
+    }
 
     m_amblist.nhifData.isUnfavourable =
         User::practice().isUnfavourable() &&
@@ -562,12 +567,16 @@ void ListPresenter::setTreatmentAsCompleted()
 
 void ListPresenter::dynamicNhifConversion()
 {
+
+    auto substitute = DbDoctor::getDoctor(m_amblist.substitute_lpk);
+
     if (User::hasNhifContract()) {
 
         view->setNhifData(
             m_amblist.nhifData, 
             User::practice().isUnfavourable(), 
-            User::practice().nhif_contract->nssi_pass.size()
+            User::practice().nhif_contract->nssi_pass.size(),
+            substitute.has_value() ? "<b>" + substitute->getFullName(true) + "</b> (заместващ ЛДМ)" : ""
         );
     }
     else
@@ -1295,7 +1304,7 @@ void ListPresenter::addPlannedProcedure()
 
     for(auto& p : planned){
 		p.date = sheetDate.isTheSameMonthAs(currentDate) ? currentDate : Date(m_amblist.treatment_end);
-        p.LPK = User::doctor().LPK;
+        p.LPK = User::substitute() ? User::substitute()->LPK : User::doctor().LPK;
 
         if (User::settings().forceNoFinancingSource) {
             p.financingSource = FinancingSource::None;

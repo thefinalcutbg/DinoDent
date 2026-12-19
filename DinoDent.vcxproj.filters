@@ -1146,6 +1146,9 @@
     <ClCompile Include="src\Game\Pterodactyl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Network\HIS\RegSubstituteService.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Database\SqliteBackend.h">
@@ -1950,6 +1953,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Game\RankingOverlay.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Network\HIS\RegSubstituteService.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

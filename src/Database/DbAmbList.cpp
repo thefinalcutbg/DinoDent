@@ -35,7 +35,9 @@ long long DbAmbList::insert(const AmbList& sheet, long long patientRowId)
 	sheet.signature_bitmap.size() ? db.bind(13, sheet.signature_bitmap) : db.bindNull(13);
     db.bind(14, sheet.signature_data);
     db.bind(15, sheet.treatment_end);
-    db.bind(16, sheet.substitute_lpk);
+    sheet.substitute_lpk.empty()
+        ? db.bindNull(16)
+        : db.bind(16, sheet.substitute_lpk);
 
     if (!db.execute()) {
         return 0;
@@ -85,7 +87,9 @@ void DbAmbList::update(const AmbList& sheet)
 	sheet.signature_bitmap.size() ? db.bind(8, sheet.signature_bitmap) : db.bindNull(8);
     db.bind(9, sheet.signature_data);
     db.bind(10, sheet.treatment_end);
-    db.bind(11, sheet.substitute_lpk);
+    sheet.substitute_lpk.empty()
+        ? db.bindNull(11)
+        : db.bind(11, sheet.substitute_lpk);
     db.bind(12, sheet.rowid);
 
     db.execute();

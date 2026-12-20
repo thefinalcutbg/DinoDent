@@ -41,7 +41,6 @@ public:
     void drawCollectible(sf::RenderTarget& target, TileType type, const sf::FloatRect& bounds) const;
     void drawSpeaker(sf::RenderTarget& target, sf::FloatRect bounds, bool enabled) const;
     void drawScore(sf::RenderTarget& target, unsigned int score, sf::Vector2f position = {16.f, 16.f}, float scale = 1.f) const;
-    void drawDeathSummary(sf::RenderTarget& target, unsigned int teeth) const;
     void drawIntroHelp(sf::RenderTarget& target, const sf::FloatRect& playerOnScreen) const;
     const sf::Image& getCollectibleImage(TileType type) const { return collectibleImages[static_cast<std::size_t>(type) - 1]; }
 };

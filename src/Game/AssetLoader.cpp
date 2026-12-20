@@ -30,7 +30,6 @@ static std::vector<sf::Texture> loadTextures()
 
 	images[BACKGROUND] = loadFromFile("background.png");
 	images[INTRO_KEYBOARD] = loadFromFile("intro-keyboard.png");
-	images[COLLECTED_TEETH] = loadFromFile("collected-teeth.png");
 	images[SOIL] = loadFromFile("soil.png");
 	images[TOOTH] = loadFromFile("tooth.png");
 	images[REVERSE] = loadFromFile("reverse.png");

@@ -194,33 +194,6 @@ void GameArt::drawIntroHelp(sf::RenderTarget& target, const sf::FloatRect& playe
     target.draw(help);
 }
 
-void GameArt::drawDeathSummary(sf::RenderTarget& target,
-                               unsigned int teeth) const
-{
-    const auto& view = target.getView();
-
-    const auto& collectedTeethTitle = AssetLoader::image(AssetLoader::COLLECTED_TEETH);
-    const auto size = sf::Vector2f(collectedTeethTitle.getSize());
-
-    const float width = std::min(560.f, view.getSize().x - 32.f);
-    if (width <= 0.f) return;
-
-    const float scale = width / size.x;
-    const auto position = view.getCenter() - size * scale / 2.f;
-
-    sf::Sprite title(collectedTeethTitle);
-    title.setPosition(position);
-    title.setScale({scale, scale});
-    target.draw(title);
-
-    const auto scorePosition = position + sf::Vector2f(
-        size.x * 0.63f,
-        size.y * 0.30f
-    ) * scale;
-
-    drawScore(target, teeth, scorePosition, 1.5f);
-}
-
 void GameArt::drawSpeaker(sf::RenderTarget& target, sf::FloatRect bounds, bool enabled) const
 {
     sf::Sprite icon(enabled ? audible : muted);

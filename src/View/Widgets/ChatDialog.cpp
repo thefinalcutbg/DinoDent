@@ -55,11 +55,7 @@ ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
 
 		m_topic = topic;
 
-        if (!IRCInterface::getClient().isJoined()) return;
-
-		const QString separator = "<br>___________________________________________________________________________<br><br>";
-
-		appendText(separator + topic + separator);
+        ui.topicLabel->setText(topic);
 
 	});
 
@@ -107,15 +103,6 @@ ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
     connect(&IRCInterface::getClient(), &IRC::historyReceived, this, [&](const std::vector<ChatMessage>& messages) {
 
         displayHistory(messages, false);
-
-        if (!m_topic.isEmpty()) {
-
-            const QString separator = "<br>___________________________________________________________________________<br><br>";
-
-            appendText(separator + m_topic + separator);
-
-            scrollToBottom();
-        }
 
     });
 

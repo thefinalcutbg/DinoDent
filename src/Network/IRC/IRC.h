@@ -19,7 +19,7 @@ class IRC : public QObject {
     static inline const QString channel = "#DinoDent";
     static inline const QString server = "irc.dinodent.bg";
     static constexpr quint16 port = 6697;
-    static constexpr int historyLimit = 20;
+    static constexpr int historyLimit = 50;
 
     enum class HistoryRequest {None, Latest, Older};
 

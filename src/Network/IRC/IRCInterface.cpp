@@ -1,6 +1,10 @@
 #include "IRCInterface.h"
 #include "IRC.h"
 
+#include <QApplicationStatic>
+
+Q_APPLICATION_STATIC(IRC, client)
+
 IRC& IRCInterface::getClient() {
 
 	static IRC client;

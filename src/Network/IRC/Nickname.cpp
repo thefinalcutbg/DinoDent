@@ -38,7 +38,7 @@ Nickname::Nickname(const std::string& fname, const std::string& lname, bool invi
 
 	m_nickname += name;
 
-    m_nickname.replace(' ', 'i');
+    m_nickname.replace(' ', '_');
 
 	m_nickname += QString::number(getRandomHash());
 

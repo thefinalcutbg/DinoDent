@@ -8,13 +8,19 @@
 #include "Model/User.h"
 #include "View/GlobalFunctions.h"
 
-#include <QDir>
-#include <QStandardPaths>
-#include <QRegularExpression>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextCharFormat>
+#include <QSignalBlocker>
+#include <QWheelEvent>
+
+#include <QAbstractTextDocumentLayout>
 
 ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
 {
 	ui.setupUi(this);
+
+	ui.textBrowser->viewport()->installEventFilter(this);
 	
 	setWindowTitle("IRC чат");
 	setWindowIcon(QIcon(":/icons/icon_mirc.png"));
@@ -36,22 +42,6 @@ ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
 		);
 	}
 
-	//getting logs
-	QFile log(QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath("irc_log.txt"));
-
-	log.open(QIODevice::OpenModeFlag::ReadWrite);
-	
-	//deleting large log
-	if (log.size() > 1000000) {
-		log.resize(0);
-	}
-
-	while (!log.atEnd()) {
-		ui.textBrowser->append(log.readLine());
-	}
-
-	scrollToBottom();
-
 	connect(&IRCInterface::getClient(), &IRC::topicRecieved, this, [&](const QString& topic) {
 
 		if (topic == m_topic) return; //just reconnecting
@@ -64,6 +54,8 @@ ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
 		}
 
 		m_topic = topic;
+
+        if (!IRCInterface::getClient().isJoined()) return;
 
 		const QString separator = "<br>___________________________________________________________________________<br><br>";
 
@@ -107,32 +99,55 @@ ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
 		ui.usrList->sortItems();
 	});
 
-	connect(&IRCInterface::getClient(), &IRC::disconnected, this, [&] {
+    connect(&IRCInterface::getClient(), &IRC::disconnected, this, [&] {
 		ui.countLabel->setText("Няма връзка със сървъра");
 		ui.usrList->clear();
 	});
 
-    connect(&IRCInterface::getClient(), &IRC::msgRecieved, this, [&](const Nickname& nick, const QString& msg) {
+    connect(&IRCInterface::getClient(), &IRC::historyReceived, this, [&](const std::vector<ChatMessage>& messages) {
 
-		if (!nick.isValid()) return;
+        displayHistory(messages, false);
 
-		QString result = "<font color=\"";
-		result += colorTable[nick.hash()];
-		result += "\"><b>";
-		result += nick.parsedName().toHtmlEscaped();
-		result += "</b>: ";
-		result += linkify(msg);
-		result += "</font>";
+        if (!m_topic.isEmpty()) {
 
-		appendText(result);
+            const QString separator = "<br>___________________________________________________________________________<br><br>";
 
-		session_log.append(result + "\n");
+            appendText(separator + m_topic + separator);
 
-		if (!isVisible()) {
-			static_cast<DinoDent*>(this->parent())->setIrcIconAlert(true);
-		}
+            scrollToBottom();
+        }
 
-	});
+    });
+
+    connect(&IRCInterface::getClient(), &IRC::olderHistoryReceived, this, [&](const std::vector<ChatMessage>& messages) {
+
+        auto* view = ui.textBrowser;
+        auto* bar = view->verticalScrollBar();
+
+        const int before = view->document()->characterCount();
+
+        displayHistory(messages, true);
+    });
+
+    connect(&IRCInterface::getClient(), &IRC::msgRecieved, this, [&](const ChatMessage& message) {
+
+        if (!message.sender.isValid()) return;
+
+        if (!m_hasMessages) {
+
+            displayHistory({ message }, false);
+        }
+        else {
+
+            appendText(formatSeparator(message.timestamp) + formatMessage(message));
+        }
+
+        if (!isVisible()) {
+
+            static_cast<DinoDent*>(this->parent())->setIrcIconAlert(true);
+        }
+
+    });
 
 	connect(ui.sendButton, &QPushButton::clicked, [&] {
 		IRCInterface::getClient().sendMessage(ui.lineEdit->text());
@@ -149,18 +164,132 @@ ChatDialog::ChatDialog(DinoDent* parent) : QDialog(parent)
 
 void ChatDialog::openAndConnect()
 {
-	if (!ui.usrList->count()) {
-		IRCInterface::getClient().forceConnect();
-	}
+    auto& irc = IRCInterface::getClient();
 
-	exec();
+    if (irc.isJoined()) {
+
+        irc.requestHistory();
+    }
+    else {
+
+        irc.forceConnect();
+    }
+
+    exec();
+}
+
+void ChatDialog::displayHistory(const std::vector<ChatMessage>& messages, bool older)
+{
+    auto* view = ui.textBrowser;
+    auto* bar = view->verticalScrollBar();
+
+    const bool prepend = older && m_hasMessages;
+
+    if (older && messages.empty()) return;
+
+    const auto previousFirst = m_firstMessageTime;
+    const auto previousLast = m_lastMessageTime;
+
+    // Format only this page. Recompute the separator where the two pages meet.
+    m_lastMessageTime = {};
+
+    QString header;
+    QString html;
+
+    QDateTime firstTime;
+
+    for (const auto& message : messages) {
+
+        if (!message.sender.isValid()) continue;
+
+        if (html.isEmpty()) {
+
+            firstTime = message.timestamp;
+            header = formatSeparator(firstTime);
+        }
+        else {
+
+            html += "<br>";
+            html += formatSeparator(message.timestamp);
+        }
+
+        html += formatMessage(message);
+    }
+
+    if (older && html.isEmpty()) {
+
+        m_lastMessageTime = previousLast;
+        return;
+    }
+
+    if (prepend) {
+
+        html += "<br>";
+        html += formatSeparator(previousFirst);
+
+        m_lastMessageTime = previousLast;
+    }
+
+    auto* layout = view->document()->documentLayout();
+
+    const int oldHeight = qRound(layout->documentSize().height());
+    const int oldPosition = bar->value();
+
+    if (!prepend) view->clear();
+
+    QTextCursor cursor(view->document());
+
+    cursor.beginEditBlock();
+
+    if (prepend) {
+
+        // Keep the topic and every existing message. Replace only the old date header.
+        cursor.setPosition(m_historyStart);
+        cursor.setPosition(m_firstMessagePosition, QTextCursor::KeepAnchor);
+        cursor.removeSelectedText();
+    }
+    else {
+
+        m_historyStart = cursor.position();
+    }
+
+    cursor.setCharFormat(QTextCharFormat());
+
+    if (!header.isEmpty()) cursor.insertHtml(header);
+
+    m_firstMessagePosition = cursor.position();
+    m_firstMessageTime = firstTime;
+    m_hasMessages = !html.isEmpty();
+
+    if (m_hasMessages) cursor.insertHtml(html);
+
+    cursor.endEditBlock();
+
+    if (prepend) {
+
+        // Reveal part of the older page and keep some familiar lines in view.
+        const int addedHeight = qRound(layout->documentSize().height()) - oldHeight;
+        const int reveal = view->viewport()->height() / 2;
+
+        bar->setValue(oldPosition + qMax(0, addedHeight - reveal));
+    }
+    else {
+
+        scrollToBottom();
+    }
 }
 
 void ChatDialog::appendText(const QString& text)
 {
-	ui.textBrowser->append(text);
+    auto* bar = ui.textBrowser->verticalScrollBar();
 
-	scrollToBottom();
+    const int position = bar->value();
+    const bool atBottom = position == bar->maximum();
+
+    ui.textBrowser->append(text);
+
+    if (atBottom) scrollToBottom();
+    else bar->setValue(position);
 }
 
 void ChatDialog::scrollToBottom()
@@ -181,17 +310,80 @@ bool ChatDialog::event(QEvent* e)
 	return QDialog::event(e);
 }
 
+QString ChatDialog::formatMessage(const ChatMessage& message) const
+{
+    const auto& nick = message.sender;
+
+    QString result = "<font color=\"";
+    result += colorTable[nick.hash()];
+    result += "\"><b>";
+    result += nick.parsedName().toHtmlEscaped();
+    result += "</b>: ";
+    result += linkify(message.text);
+    result += "</font>";
+
+    return result;
+}
+
+QString ChatDialog::formatSeparator(const QDateTime& timestamp)
+{
+    if (!timestamp.isValid()) return {};
+
+    QString separator;
+
+    //first message or different day
+    if (!m_lastMessageTime.isValid() ||
+        m_lastMessageTime.date() != timestamp.date()) {
+
+        separator = "<br><font color=\"#777777\"><i>• ";
+        separator += timestamp.date().toString("dd.MM.yyyy");
+        separator += " •</i></font><br><br>";
+    }
+
+    //30 minutes of inactivity
+    else if (m_lastMessageTime.secsTo(timestamp) >= 1800) {
+
+        separator = "<br>";
+    }
+
+    m_lastMessageTime = timestamp;
+
+    return separator;
+}
+
+bool ChatDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::Wheel && watched == ui.textBrowser->viewport()) {
+
+        auto* wheel = static_cast<QWheelEvent*>(event);
+
+        const bool up = wheel->pixelDelta().y() > 0 || wheel->angleDelta().y() > 0;
+
+        if (up && !m_scrollCheckQueued) {
+
+            m_scrollCheckQueued = true;
+
+            // Check after QTextBrowser processes the wheel movement, even if
+            // the entire document fits and the scrollbar never changes.
+            QMetaObject::invokeMethod(this, [this] {
+
+                m_scrollCheckQueued = false;
+
+                auto* bar = ui.textBrowser->verticalScrollBar();
+
+                if (!isVisible() || bar->value() != bar->minimum()) return;
+
+                IRCInterface::getClient().requestOlderHistory();
+
+            }, Qt::QueuedConnection);
+        }
+    }
+
+    return QDialog::eventFilter(watched, event);
+}
+
 ChatDialog::~ChatDialog()
 {
-	if (session_log.isEmpty()) return;
 
-	QFile log(QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath("irc_log.txt"));
-	log.open(QIODevice::Append);
-	QString header = "<br><font color=\"#777777\"><i>• ";
-	header += QDate::currentDate().toString("dd.MM.yyyy");
-	header += " •</i></font><br>\n";
-
-	log.write(header.toUtf8());
-	log.write(session_log.toUtf8());
 }
 

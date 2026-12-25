@@ -94,7 +94,7 @@ Player::JumpAction Player::update(float elapsedSeconds, bool jumpKey, float spee
 	position.x += velocityX * elapsedSeconds;
 	position.y += velocityY * elapsedSeconds;
 
-	const float nextRunFrame = runFrame + 12.f * elapsedSeconds * std::abs(velocityX) / 400.f;
+    const float nextRunFrame = runFrame + 12.f * elapsedSeconds * speed / 400.f;
 	if (nextRunFrame >= 6.f) {
 		// Choose at the cycle boundary, so repeated draws never flicker between poses.
 		blinkThisRunCycle = running && !isBraking() && runBlinkDelay <= 0.f;

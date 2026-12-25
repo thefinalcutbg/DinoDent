@@ -19,13 +19,13 @@ Nickname::Nickname(const std::string& fname, const std::string& lname, bool invi
 	m_hash(0)
 {
 
-	m_nickname.reserve(24);
+    m_nickname.reserve(34);
 
 	name += fname.c_str();
 	name += " ";
 	name += lname.c_str();
 
-	constexpr const int max = 20;
+    constexpr const int max = 20;
 
 	if (name.length() > max) {
 
@@ -38,12 +38,12 @@ Nickname::Nickname(const std::string& fname, const std::string& lname, bool invi
 
 	m_nickname += name;
 
-	m_nickname.replace(' ', '_');
+    m_nickname.replace(' ', 'i');
 
 	m_nickname += QString::number(getRandomHash());
 
 	if (invisible) {
-		m_nickname += '_';
+        m_nickname += 'i';
 	}
 }
 
@@ -57,7 +57,7 @@ Nickname::Nickname(const QString& nickname) : m_nickname(nickname)
 		if (c.isDigit()) {
 			hashStr += c;
 		}
-		else if (c == '_') {
+        else if (c == '_') {
 			name += ' ';
 		}
 		else {
@@ -95,12 +95,12 @@ void Nickname::rehashNickname()
 
 	m_nickname = name;
 
-	m_nickname.replace(' ', '_');
+    m_nickname.replace(' ', '_');
 
 	m_nickname += QString::number(getRandomHash());
 
 	if (invisible) {
-		m_nickname += '_';
+        m_nickname += 'i';
 	}
 
 }
@@ -110,7 +110,7 @@ void Nickname::setInvisible(bool invisible)
 	if (invisible == isInvisible()) return;
 
 	if (invisible) {
-		m_nickname.push_back('_');
+        m_nickname.push_back('i');
 	}
 	else {
 		m_nickname.truncate(m_nickname.size() - 1);
@@ -120,5 +120,5 @@ void Nickname::setInvisible(bool invisible)
 
 bool Nickname::isInvisible() const
 {
-	return m_nickname.size() && m_nickname.back() == '_';
+    return m_nickname.size() && m_nickname.back() == 'i';
 }

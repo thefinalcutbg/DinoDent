@@ -1,38 +1,34 @@
 ﻿#include "IRC.h"
 #include <QTimer>
 #include <QColor>
-#include <QHostInfo>
 #include <random>
 
 #include "Model/User.h"
 
 IRC::IRC(QObject* parent) : QObject(parent)
 {
-	timeout_timer = new QTimer(this);
+    timeout_timer = new QTimer(this);
 
-    connect(&m_socket, &QTcpSocket::connected, this, [&] {
-		
-		sendMsg(QString("USER na 0 0 na"));
-		
-		QString command = "NICK " + m_nick.nickname();
-		
-		sendMsg(command);
+    connect(&m_socket, &QSslSocket::encrypted, this, [&] {
+
+        sendMsg("CAP REQ :message-tags server-time batch draft/chathistory");
+
+        sendMsg("NICK " + m_nick.nickname());
+
+        sendMsg("USER dinodent 0 * :DinoDent");
+
     });
 
-    connect(&m_socket, &QTcpSocket::readyRead, this, [&] {
-		
-		QByteArray line;
+    connect(&m_socket, &QSslSocket::readyRead, this, [&] {
 
-		timeout_timer->start(130000);
+        timeout_timer->start(130000);
 
-		while (true) {
+        while (m_socket.canReadLine()) {
 
-			line = m_socket.readLine();
+            handleMsg(m_socket.readLine());
+        }
 
-			if (line.isEmpty()) break;
 
-			handleMsg(line);
-		}
     });
 
 	connect(timeout_timer, &QTimer::timeout, this, [&] { 
@@ -41,6 +37,19 @@ IRC::IRC(QObject* parent) : QObject(parent)
 
 		connectToServ();
 	});
+
+    connect(&m_socket, &QSslSocket::disconnected, this, [&] {
+
+        m_joined = false;
+
+        m_historyRequest = HistoryRequest::None;
+
+        m_batchId.clear();
+        m_oldestMessageId.clear();
+
+        m_history.clear();
+
+    });
 }
 
 void IRC::connectToServ()
@@ -52,13 +61,37 @@ void IRC::connectToServ()
 	//trying to reconnect every 30 seconds
 	timeout_timer->start(30000);
 
-	QHostInfo hostInfo = QHostInfo::fromName(server);
+    m_socket.abort();
 
-	if (hostInfo.addresses().empty()) return;
-
-	m_socket.connectToHost(hostInfo.addresses().at(0), 9000);
+    m_socket.connectToHostEncrypted(server, port);
 }
 
+void IRC::requestHistory()
+{
+    if (!m_joined) return;
+
+    if (m_historyRequest != HistoryRequest::None) return;
+
+    if (sendMsg("CHATHISTORY LATEST " + channel + " * " + QString::number(historyLimit))){
+
+        m_historyRequest = HistoryRequest::Latest;
+    }
+}
+
+void IRC::requestOlderHistory()
+{
+    if (!m_joined) return;
+
+    if (m_historyRequest != HistoryRequest::None) return;
+
+    if (m_oldestMessageId.isEmpty()) return;
+
+    if (sendMsg("CHATHISTORY BEFORE " + channel +
+                " msgid=" + m_oldestMessageId + " " + QString::number(historyLimit))) {
+
+        m_historyRequest = HistoryRequest::Older;
+    }
+}
 
 void IRC::setNames(const std::string& fname, const std::string& lname)
 {
@@ -66,14 +99,21 @@ void IRC::setNames(const std::string& fname, const std::string& lname)
 
 	dont_reconnect = false;
 
-	sendMsg(QString("NICK ") + m_nick.nickname());
+    if (m_socket.isEncrypted()) {
+
+        sendMsg("NICK " + m_nick.nickname());
+    }
+    else {
+
+        connectToServ();
+    }
 }
 
 void IRC::setInvisible(bool invisible)
 {
 	User::setIncognito(invisible);
 
-	m_nick.setInvisible(invisible);
+    m_nick.setInvisible(invisible);
 
 	sendMsg(QString("NICK ") + m_nick.nickname());
 }
@@ -107,43 +147,51 @@ void IRC::sendMessage(const QString& msg)
 
 	//emmiting signal to add the message to the textEdit
 
-	emit msgRecieved(m_nick, msg);
+    emit msgRecieved({m_nick, msg, QDateTime::currentDateTime()});
+}
+
+ChatMessage IRC::parseChatMessage(const QString& msg, const QDateTime& timestamp)
+{
+    static const QString delimiter = " PRIVMSG " + channel + " ";
+
+    auto pos = msg.indexOf(delimiter, 0, Qt::CaseInsensitive);
+
+    if (pos == -1) {
+
+        return {};
+    }
+
+    Nickname sender(getUserName(msg));
+
+    if (!sender.isValid()) {
+       return {};
+    }
+
+    QString text = msg.mid(pos + delimiter.size());
+
+    if (text.startsWith(':')) text.remove(0, 1);
+
+    if (text.endsWith("\r\n")) text.chop(2);
+
+    return { sender, text, timestamp };
 }
 
 void IRC::handlePrivateMessage(const QString& msg)
 {
-	QString buffer;
+    auto message = parseChatMessage(msg, QDateTime::currentDateTime());
 
-	if (!msg.contains("PRIVMSG " + channel + " :")) return;
+    if (!message.sender.isValid()) return;
 
-	//parsing the nickname and the color
+    emit msgRecieved(message);
+}
 
-	for (int i = 1; i < msg.size(); i++) {
+void IRC::handleHistoryMessage(const QString& msg, const QDateTime& timestamp)
+{
+    auto message = parseChatMessage(msg, timestamp);
 
-		if (msg[i] == '!') break;
+    if (!message.sender.isValid()) return;
 
-		buffer += msg[i];
-	}
-
-	Nickname nickname(buffer);
-
-	if (!nickname.isValid()) return;
-
-	buffer.clear();
-
-	//parsing the message:
-
-	static const QString delimiter = channel + " :";
-
-	int msgBegin = msg.indexOf(delimiter, 0) + delimiter.size();
-
-	int msgEnd = msg.indexOf("\r\n", 0);
-
-	for (int i = msgBegin; i < msgEnd; i++) {
-		buffer += msg[i];
-	}
-
-	emit msgRecieved(nickname, buffer);
+    m_history.push_back(std::move(message));
 }
 
 void IRC::handleTopic(const QString& msg)
@@ -163,61 +211,111 @@ void IRC::handleTopic(const QString& msg)
 	emit topicRecieved(topic);
 }
 
+void IRC::handleBatch(const QByteArray& args)
+{
+    const auto token = QString::fromUtf8(args).trimmed().section(' ', 0, 0);
+
+    //beginning of history
+    if (token.startsWith('+') && args.contains(" chathistory ")) {
+
+        m_batchId = token.mid(1);
+
+        m_oldestMessageId.clear();
+
+        m_history.clear();
+
+        return;
+    }
+
+    //end of history
+    if (!m_batchId.isEmpty() && token == "-" + m_batchId) {
+
+        m_batchId.clear();
+
+        const auto request = m_historyRequest;
+
+        m_historyRequest = HistoryRequest::None;
+
+        if (request == HistoryRequest::Latest) {
+
+            emit historyReceived(m_history);
+        }
+
+        if (request == HistoryRequest::Older) {
+
+            emit olderHistoryReceived(m_history);
+        }
+
+        m_history.clear();
+    }
+}
+
 void IRC::handleMsg(const QByteArray& line)
 {
 	
-	if (line.startsWith("PING ")) {
-		sendMsg("PONG :" + server);
-		return;
-	}
-	
-	//msg_buffer starts with : and ends with \n
-	if (line.startsWith(':') && line.endsWith('\n')) {
-		msg_buffer = line;
-	}
-	else if (line.startsWith(':')) {
-		msg_buffer = line;
-		return;
-	}
-	else if (line.endsWith('\n')) {
-		msg_buffer += line;
-	}
-	else {
-		msg_buffer += line;
+    if (line.startsWith("PING ")) {
+        sendMsg("PONG " + QString::fromUtf8(line.mid(5).trimmed()));
 		return;
 	}
 
-	bool cmdBegin = false;
+    QByteArray msg_buffer = line;
+    QString messageId;
+    QString batchId;
+    QDateTime timestamp;
 
-	QString command;
+    //parsing IRCv3 tags
+    if (msg_buffer.startsWith('@')) {
 
-	//parsing command
-	for (int i = 0; i < msg_buffer.size(); i++) {
+        auto pos = msg_buffer.indexOf(' ');
 
-		if (msg_buffer[i] == ' ') {
+        if (pos == -1) return;
 
-			if (!cmdBegin) {
-				cmdBegin = true;
-				continue;
-			}
-			else {
-				break;
-			}
-		}
+        const auto tags = msg_buffer.mid(1, pos - 1).split(';');
 
-		if (!cmdBegin) {
-			continue;
-		}
+        for (const auto& tag : tags) {
 
-		command += msg_buffer[i];
-	}
+            if (tag.startsWith("time=")) {
 
-	//handling chat messages:
+                timestamp = QDateTime::fromString(
+                                QString::fromUtf8(tag.mid(5)),
+                                Qt::ISODateWithMs
+                                ).toLocalTime();
+            }
 
-	if (command == "PRIVMSG") {
-		handlePrivateMessage(msg_buffer);
-		return;
-	}
+            if (tag.startsWith("msgid=")) {
+
+                messageId = QString::fromUtf8(tag.mid(6));
+            }
+
+            if (tag.startsWith("batch=")) {
+
+                batchId = QString::fromUtf8(tag.mid(6));
+            }
+        }
+
+        msg_buffer.remove(0, pos + 1);
+    }
+
+    //parsing command
+    auto begin = msg_buffer.startsWith(':')
+                     ? msg_buffer.indexOf(' ') + 1
+                     : 0;
+
+    auto end = msg_buffer.indexOf(' ', begin);
+
+    QString command = QString::fromUtf8(
+        msg_buffer.mid(begin, end - begin).trimmed()
+        );
+
+    if (command == "FAIL" && msg_buffer.contains(" FAIL CHATHISTORY ")) {
+
+        m_historyRequest = HistoryRequest::None;
+
+        m_batchId.clear();
+        m_history.clear();
+
+        return;
+    }
 
     //welcome message
     if (command == "001") {
@@ -236,13 +334,20 @@ void IRC::handleMsg(const QByteArray& line)
 
     //handling user list
     if (command == "353") {
-		handleUserList(msg_buffer);
+        handleUserList(msg_buffer);
         return;
     }
 
     //end of user list. user is joined.
     if (command ==  "366") {
-		emit userListChanged(m_userList);
+        emit userListChanged(m_userList);
+
+        if (!m_joined) {
+
+            m_joined = true;
+
+            requestHistory();
+        }
 
         return;
     }
@@ -279,10 +384,50 @@ void IRC::handleMsg(const QByteArray& line)
 		return;
 	}
 
-	if (command == "NICK") {
+    if (command == "NICK") {
 		handleNickchange(msg_buffer);
 		emit userListChanged(m_userList);
 	};
+
+    if (command == "CAP") {
+
+        if (msg_buffer.contains(" ACK ") || msg_buffer.contains(" NAK ")) {
+
+            sendMsg("CAP END");
+        }
+
+        return;
+    }
+
+    if (command == "BATCH") {
+
+        handleBatch(msg_buffer.mid(end + 1));
+
+        return;
+    }
+
+    //handling historical messages
+    if (!batchId.isEmpty()) {
+
+        if (batchId == m_batchId && command == "PRIVMSG") {
+
+            if (m_oldestMessageId.isEmpty()) {
+
+                m_oldestMessageId = messageId;
+            }
+
+            handleHistoryMessage(msg_buffer, timestamp);
+        }
+
+        return;
+    }
+
+    //handling chat messages:
+
+    if (command == "PRIVMSG") {
+        handlePrivateMessage(msg_buffer);
+        return;
+    }
 }
 
 bool IRC::sendMsg(const QString& str)
@@ -302,36 +447,33 @@ bool IRC::sendMsg(const QString& str)
 
 void IRC::handleUserList(const QString& msg)
 {
-	static const QString delimiter = channel + " :";
+    static const QString delimiter = channel + " :";
 
-	int msgBegin = msg.indexOf(delimiter, 0) + delimiter.size();
+    auto pos = msg.indexOf(delimiter);
 
-	int msgEnd = msg.indexOf("\r\n", 0);
+    if (pos == -1) return;
 
-	QString buffer;
+    const auto names = msg.mid(pos + delimiter.size())
+                           .trimmed()
+                           .split(' ', Qt::SkipEmptyParts);
 
-	for (int i = msgBegin; i < msgEnd; i++) {
-		
-		if (msg[i].isSpace()) {
+    for (auto name : names) {
 
-			if (buffer == m_nick.nickname()) {
-				m_userList.push_back(m_nick);
-			}
-			else {
-				m_userList.push_back(buffer);
-			}
+        //remove IRC privilege prefixes
+        while (!name.isEmpty() && QStringLiteral("~&@%+").contains(name.front())) {
 
-			if (m_userList.back().parsedName().isEmpty()) {
-				m_userList.pop_back();
-			}
+            name.remove(0, 1);
+        }
 
-			buffer.clear();
-			continue;
-		}
-		
-		buffer += msg[i];
-	}
+        if (name.isEmpty()) continue;
 
+        Nickname nick = name == m_nick.nickname() ?
+                            m_nick : Nickname(name);
+
+        if (!nick.isValid()) continue;
+
+        m_userList.push_back(nick);
+    }
 }
 
 void IRC::handleNickchange(const QString& msg)
@@ -379,4 +521,3 @@ QString IRC::getUserName(const QString& msg)
 
 	return result;
 }
-
